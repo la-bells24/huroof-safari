@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fff7ea" />
+  <meta name="description" content="A playful Arabic alphabet sound game for children ages 4–8." />
+  <title>Huroof Safari | Arabic Sound Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Noto+Kufi+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="sky-decor" aria-hidden="true">
+    <span class="cloud cloud-one"></span><span class="cloud cloud-two"></span>
+    <span class="sun">☀️</span><span class="star star-one">✦</span><span class="star star-two">✦</span>
+  </div>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Huroof Safari home">
+        <span class="brand-mark" aria-hidden="true">أ</span>
+        <span><strong>Huroof</strong><small>Safari</small></span>
+      </a>
+      <div class="top-stats" aria-label="Your progress">
+        <span class="stat-pill"><span aria-hidden="true">⭐</span><b id="stars">0</b><small>stars</small></span>
+        <span class="stat-pill"><span aria-hidden="true">🧭</span><b id="round-count">1</b><small>of 10</small></span>
+      </div>
+    </header>
+
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <p class="eyebrow">ARABIC LETTER ADVENTURE</p>
+        <h1>Find the <span>sound!</span></h1>
+        <p class="hero-subtitle">Listen carefully, then tap the letter that makes the sound.</p>
+        <div class="age-note"><span aria-hidden="true">🦊</span><span>Made for curious explorers ages 4–8</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="palm palm-left">🌴</div><div class="palm palm-right">🌴</div>
+        <div class="dune dune-back"></div><div class="dune dune-front"></div>
+        <div class="camel">🐪</div><div class="flag">أ</div>
+      </div>
+    </section>
+
+    <section class="game-card" aria-labelledby="game-title">
+      <div class="game-head">
+        <div class="round-label"><span class="round-dot"></span><span id="round-label">Round 1</span></div>
+        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="true"><span id="sound-icon" aria-hidden="true">🔊</span> Sound on</button>
+      </div>
+      <div class="progress-track" aria-label="Game progress"><span id="progress-fill"></span></div>
+      <div class="prompt-area">
+        <div class="listen-orb" id="listen-orb">
+          <div class="pulse-ring"></div><div class="orb-icon" aria-hidden="true">🔈</div>
+        </div>
+        <h2 id="game-title">Which letter did you hear?</h2>
+        <p id="prompt-hint">Tap the speaker to hear it again</p>
+        <button class="listen-button" id="listen-button" type="button"><span aria-hidden="true">▶</span> Listen again</button>
+      </div>
+      <div class="choices" id="choices" role="group" aria-label="Choose a letter"></div>
+      <div class="feedback" id="feedback" aria-live="polite" aria-atomic="true"></div>
+      <div class="game-actions">
+        <button class="next-button" id="next-button" type="button" hidden>Next letter <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <section class="tip-card" aria-label="Learning tip">
+      <span class="tip-icon" aria-hidden="true">💡</span>
+      <p><strong>Grown-up tip</strong> Say the sound together, then find something around you that starts with that letter.</p>
+    </section>
+
+    <footer><span>Made for little language explorers</span><span aria-hidden="true">✦</span><span>هيا بنا!</span></footer>
+  </main>
+
+  <div class="celebration" id="celebration" aria-hidden="true"></div>
+  <div class="finish-modal" id="finish-modal" role="dialog" aria-modal="true" aria-labelledby="finish-title" hidden>
+    <div class="finish-card">
+      <div class="finish-burst" aria-hidden="true">🎉</div>
+      <p class="eyebrow">SAFARI COMPLETE</p>
+      <h2 id="finish-title">You found every sound!</h2>
+      <p class="finish-score">You earned <strong id="final-stars">0 stars</strong> on this adventure.</p>
+      <div class="finish-letter" aria-hidden="true">أ ب ت</div>
+      <button class="play-again" id="play-again" type="button">Play again <span aria-hidden="true">↻</span></button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
