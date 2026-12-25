@@ -1,0 +1,146 @@
+// Letters use the recordings shared with the classic game: ../audio/letters/<id>.mp3 and ../audio/words/<id>.mp3.
+const LETTERS = [
+  ['alif', 'ا', 'Alif', 'أسد', 'lion', '🦁'],
+  ['baa', 'ب', 'Baa', 'بطة', 'duck', '🦆'],
+  ['taa', 'ت', 'Taa', 'تفاح', 'apples', '🍎'],
+  ['thaa', 'ث', 'Thaa', 'ثعبان', 'snake', '🐍'],
+  ['jeem', 'ج', 'Jeem', 'جمل', 'camel', '🐪'],
+  ['hhaa', 'ح', 'Ḥaa', 'حوت', 'whale', '🐳'],
+  ['khaa', 'خ', 'Khaa', 'خبز', 'bread', '🍞'],
+  ['daal', 'د', 'Daal', 'ديك', 'rooster', '🐓'],
+  ['dhaal', 'ذ', 'Dhaal', 'ذرة', 'corn', '🌽'],
+  ['raa', 'ر', 'Raa', 'ريشة', 'feather', '🪶'],
+  ['zaay', 'ز', 'Zaay', 'زرافة', 'giraffe', '🦒'],
+  ['seen', 'س', 'Seen', 'سمكة', 'fish', '🐟'],
+  ['sheen', 'ش', 'Sheen', 'شمس', 'sun', '☀️'],
+  ['saad', 'ص', 'Ṣaad', 'صقر', 'falcon', '🦅'],
+  ['daad', 'ض', 'Ḍaad', 'ضفدع', 'frog', '🐸'],
+  ['ttaa', 'ط', 'Ṭaa', 'طاووس', 'peacock', '🦚'],
+  ['zhaa', 'ظ', 'Ẓaa', 'ظل', 'shadow', '👤'],
+  ['ayn', 'ع', 'Ayn', 'عنب', 'grapes', '🍇'],
+  ['ghayn', 'غ', 'Ghayn', 'غزال', 'gazelle', '🦌'],
+  ['faa', 'ف', 'Faa', 'فراشة', 'butterfly', '🦋'],
+  ['qaaf', 'ق', 'Qaaf', 'قمر', 'moon', '🌙'],
+  ['kaaf', 'ك', 'Kaaf', 'كتاب', 'book', '📘'],
+  ['laam', 'ل', 'Laam', 'ليمون', 'lemon', '🍋'],
+  ['meem', 'م', 'Meem', 'موزة', 'banana', '🍌'],
+  ['noon', 'ن', 'Noon', 'نمر', 'tiger', '🐯'],
+  ['haa', 'ه', 'Haa', 'هاتف', 'phone', '📱'],
+  ['waaw', 'و', 'Waaw', 'وردة', 'rose', '🌹'],
+  ['yaa', 'ي', 'Yaa', 'ياسمين', 'jasmine', '🌼']
+].map(([id, letter, name, word, english, emoji], index) => ({ id, letter, name, word, english, emoji, index }));
+
+const letterById = (id) => LETTERS.find((item) => item.id === id);
+
+// Letters that sound alike to beginners. They are only offered together once a child is doing well.
+const SOUND_ALIKES = [
+  ['taa', 'ttaa'], ['haa', 'hhaa', 'khaa'], ['seen', 'saad', 'thaa'],
+  ['daal', 'daad'], ['dhaal', 'zhaa', 'zaay'], ['qaaf', 'kaaf']
+];
+
+const GAMES = {
+  hatch: { icon: '🥚', title: 'Egg surprise' },
+  pop: { icon: '🫧', title: 'Bubble pop' },
+  trace: { icon: '🖍️', title: 'Sand painting' },
+  feed: { icon: '🍪', title: 'Feed Jamool' },
+  memory: { icon: '🃏', title: 'Find the pairs' },
+  peek: { icon: '🏺', title: 'Peekaboo pots' },
+  caravan: { icon: '🚂', title: 'Letter train' }
+};
+
+// Seven lands with four letters each. Every land has five short stops.
+const LANDS = [
+  { name: 'Green Oasis', sky: '#b9ecf2', hill: '#9bd8b0', ground: '#f5d592', path: '#fff1cc', stops: ['hatch', 'pop', 'trace', 'feed', 'memory'] },
+  { name: 'Sunny Dunes', sky: '#ffe3b3', hill: '#f7c877', ground: '#f0b05f', path: '#ffe9c0', stops: ['hatch', 'peek', 'trace', 'caravan', 'pop'] },
+  { name: 'Happy Farm', sky: '#c4ecf7', hill: '#b5e08a', ground: '#8fcf6b', path: '#f8edc2', stops: ['hatch', 'feed', 'trace', 'memory', 'peek'] },
+  { name: 'Shell Beach', sky: '#a6e0fb', hill: '#58c3dd', ground: '#fbe0a0', path: '#fff6dd', stops: ['hatch', 'pop', 'trace', 'caravan', 'feed'] },
+  { name: 'Starry Night', sky: '#3d3f86', hill: '#5f55a6', ground: '#8069bd', path: '#cbbcf2', stops: ['hatch', 'memory', 'trace', 'peek', 'caravan'] },
+  { name: 'Busy Market', sky: '#ffd3c4', hill: '#f3a68c', ground: '#e98f72', path: '#ffe3d2', stops: ['hatch', 'feed', 'trace', 'pop', 'memory'] },
+  { name: 'Rainbow Palace', sky: '#dccfff', hill: '#b7a3ee', ground: '#8ed3bf', path: '#f3fff9', stops: ['hatch', 'peek', 'trace', 'feed', 'caravan'] }
+];
+const LETTERS_PER_LAND = 4;
+const landLetters = (land) => LETTERS.slice(land * LETTERS_PER_LAND, (land + 1) * LETTERS_PER_LAND);
+
+// Dress-up prizes. Which prize each stop gives is fixed: no luck, no shop, nothing to buy.
+const PRIZES = {
+  '0-1': 'glasses-round', '0-3': 'neck-bow', '0-4': 'hat-party',
+  '1-1': 'glasses-sun', '1-3': 'back-stripes', '1-4': 'hat-explorer',
+  '2-1': 'neck-scarf', '2-3': 'glasses-heart', '2-4': 'hat-flowers',
+  '3-1': 'neck-beads', '3-3': 'back-waves', '3-4': 'hat-pirate',
+  '4-1': 'glasses-star', '4-3': 'back-stars', '4-4': 'hat-wizard',
+  '5-1': 'neck-bandana', '5-3': 'glasses-rainbow', '5-4': 'hat-fez',
+  '6-1': 'neck-medal', '6-3': 'back-rainbow', '6-4': 'hat-crown'
+};
+
+/* ---------- Saved progress ---------- */
+
+const SAVE_KEY = 'huroof-adventure';
+
+function blankSave() {
+  return { done: {}, wear: {}, skill: {}, allOpen: false, story: false };
+}
+
+function loadSave() {
+  const save = blankSave();
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
+    LANDS.forEach((land, l) => land.stops.forEach((_, s) => { if (raw.done?.[`${l}-${s}`]) save.done[`${l}-${s}`] = true; }));
+    LETTERS.forEach(({ id }) => { if (Number.isFinite(raw.skill?.[id])) save.skill[id] = Math.max(0, Math.min(5, raw.skill[id])); });
+    Object.entries(PRIZES).forEach(([stop, id]) => {
+      const slot = id.split('-')[0];
+      if (save.done[stop] && raw.wear?.[slot] === id) save.wear[slot] = id;
+    });
+    save.allOpen = raw.allOpen === true;
+    save.story = raw.story === true;
+  } catch { /* First visit, or a private window. */ }
+  return save;
+}
+
+let save = loadSave();
+const storeSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* Private window. */ } };
+
+const isDone = (land, stop) => Boolean(save.done[`${land}-${stop}`]);
+const landDone = (land) => LANDS[land].stops.every((_, stop) => isDone(land, stop));
+const landOpen = (land) => save.allOpen || land === 0 || landDone(land - 1);
+const stopOpen = (land, stop) => landOpen(land) && (save.allOpen || stop === 0 || isDone(land, stop - 1));
+const isMet = (item) => isDone(Math.floor(item.index / LETTERS_PER_LAND), 0);
+const metLetters = () => LETTERS.filter(isMet);
+const ownedPrizes = () => Object.entries(PRIZES).filter(([stop]) => save.done[stop]).map(([, id]) => id);
+
+// The next thing to play, or null when the whole journey is finished.
+function nextStop() {
+  for (let land = 0; land < LANDS.length; land += 1) {
+    const stop = LANDS[land].stops.findIndex((_, s) => !isDone(land, s));
+    if (stop >= 0) return { land, stop };
+  }
+  return null;
+}
+
+// 0 = new, 5 = knows it well. Weak letters come back more often.
+const skillOf = (item) => save.skill[item.id] || 0;
+function recordAnswer(item, firstTry) {
+  save.skill[item.id] = Math.max(0, Math.min(5, skillOf(item) + (firstTry ? 1 : -1)));
+  storeSave();
+}
+
+/* ---------- Small helpers ---------- */
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pause = (ms) => new Promise((resolve) => { window.setTimeout(resolve, ms); });
+
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function make(html) {
+  const holder = document.createElement('template');
+  holder.innerHTML = html.trim();
+  return holder.content.firstElementChild;
+}

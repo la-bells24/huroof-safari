@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#b9ecf2" />
+  <meta name="description" content="Help Jamool the camel bring the Arabic letters home. An alphabet adventure for children ages 4–8." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Huroof" />
+  <title>Huroof Adventure | Arabic letters for kids</title>
+  <link rel="apple-touch-icon" href="../icon.png" />
+  <link rel="icon" type="image/png" href="../icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Browsers only allow sound after a tap, so everything starts from this screen. -->
+  <main class="screen home" id="home">
+    <div class="backdrop" id="home-scene"></div>
+    <h1><span lang="ar" dir="rtl">حروف</span> Huroof Adventure</h1>
+    <div class="home-cast">
+      <button class="home-camel" id="home-camel" type="button" aria-label="Jamool the camel"></button>
+      <div class="home-friends" id="home-friends"></div>
+    </div>
+    <p class="story" id="story" aria-live="polite"></p>
+    <button class="go-button" id="start" type="button"><span aria-hidden="true">▶</span> Play</button>
+  </main>
+
+  <main class="screen map" id="map" hidden>
+    <h1 class="sr-only">Adventure map</h1>
+    <div class="world" id="world" dir="rtl"></div>
+    <nav class="map-bar" aria-label="Places">
+      <button class="round-button" id="open-friends" type="button" aria-label="My letter friends"></button>
+      <button class="round-button" id="open-games" type="button" aria-label="All games"><span aria-hidden="true">🎮</span></button>
+      <button class="round-button" id="open-closet" type="button" aria-label="Dress up Jamool"><span aria-hidden="true">👒</span></button>
+      <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
+      <button class="grown-ups" id="open-grown-ups" type="button">Grown-ups</button>
+    </nav>
+    <button class="go-button map-go" id="go" type="button"><span aria-hidden="true">▶</span> <span id="go-text">Go</span></button>
+  </main>
+
+  <main class="screen play" id="play" hidden>
+    <h1 class="sr-only" id="play-title"></h1>
+    <div class="backdrop" id="play-scene"></div>
+    <header class="play-bar">
+      <button class="round-button" id="leave" type="button" aria-label="Back to the map"><span aria-hidden="true">🗺️</span></button>
+      <div class="beads" id="beads" role="img" aria-label="Progress"></div>
+      <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
+    </header>
+    <div class="arena" id="arena"></div>
+    <footer class="host">
+      <div class="host-camel" id="host-camel" aria-hidden="true"></div>
+      <button class="bubble-box" id="hear" type="button" aria-label="Hear it again">
+        <span class="bubble-letter" id="bubble-letter" aria-hidden="true">🔊</span>
+        <span class="bubble-text" id="bubble-text" aria-live="polite"></span>
+      </button>
+    </footer>
+  </main>
+
+  <main class="screen prize" id="prize" hidden>
+    <div class="backdrop" id="prize-scene"></div>
+    <h2 id="prize-title"></h2>
+    <div class="prize-stage" id="prize-stage"></div>
+    <button class="go-button" id="prize-next" type="button"><span aria-hidden="true">▶</span> <span>Next</span></button>
+  </main>
+
+  <dialog class="sheet" id="friends-sheet" aria-labelledby="friends-title">
+    <div class="sheet-head"><h2 id="friends-title">My letter friends</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
+    <div class="friends-grid" id="friends-grid" dir="rtl"></div>
+  </dialog>
+
+  <dialog class="sheet" id="games-sheet" aria-labelledby="games-title">
+    <div class="sheet-head"><h2 id="games-title">Pick a game</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
+    <div class="games-grid" id="games-grid"></div>
+  </dialog>
+
+  <dialog class="sheet closet" id="closet-sheet" aria-labelledby="closet-title">
+    <div class="sheet-head"><h2 id="closet-title">Dress up Jamool</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
+    <div class="closet-body"><div class="closet-camel" id="closet-camel"></div><div class="closet-grid" id="closet-grid"></div></div>
+  </dialog>
+
+  <dialog class="sheet grown-sheet" id="grown-sheet" aria-labelledby="grown-title">
+    <div class="sheet-head"><h2 id="grown-title">For grown-ups</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
+    <div id="gate">
+      <p>Press and hold the button for two seconds.</p>
+      <button class="hold-button" id="hold" type="button"><span>Hold me</span></button>
+    </div>
+    <div id="grown-body" hidden>
+      <p id="grown-summary"></p>
+      <div class="skill-grid" id="skill-grid" dir="rtl"></div>
+      <p class="fine">Green: knows it well. Yellow: still learning. White: not met yet.</p>
+      <label class="switch"><input type="checkbox" id="all-open" /> <span>Open every land now</span></label>
+      <div class="grown-actions">
+        <a class="soft-button" href="../">Play the classic game</a>
+        <a class="soft-button" href="../audio/CREDITS.md">Sound credits</a>
+        <button class="soft-button danger" id="reset" type="button">Start over</button>
+      </div>
+      <p class="fine">No ads, no accounts, nothing to buy. Progress stays on this device.</p>
+    </div>
+  </dialog>
+
+  <div class="celebration" id="celebration" aria-hidden="true"></div>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="art.js"></script>
+  <script src="games.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
