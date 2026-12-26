@@ -72,18 +72,51 @@ const PRIZES = {
   '6-1': 'neck-medal', '6-3': 'back-rainbow', '6-4': 'hat-crown'
 };
 
+/* ---------- Players ---------- */
+
+// Everything stays in this browser. Each player has their own saved progress.
+const PLAYERS_KEY = 'huroof-adventure-players';
+const MAX_PLAYERS = 6;
+const NAME_LENGTH = 14;
+const FACES = {
+  '🦁': 'Lion', '🐰': 'Bunny', '🐼': 'Panda', '🦊': 'Fox', '🐱': 'Cat', '🦄': 'Unicorn',
+  '🐸': 'Frog', '🐯': 'Tiger', '🦋': 'Butterfly', '🐳': 'Whale', '🦒': 'Giraffe', '🐙': 'Octopus'
+};
+
+function loadPlayers() {
+  const players = [];
+  let current = 0;
+  try {
+    const raw = JSON.parse(localStorage.getItem(PLAYERS_KEY)) || {};
+    (Array.isArray(raw.list) ? raw.list : []).slice(0, MAX_PLAYERS).forEach((one) => {
+      if (!Number.isInteger(one?.id) || one.id < 1 || players.some(({ id }) => id === one.id)) return;
+      players.push({ id: one.id, name: String(one.name || '').slice(0, NAME_LENGTH), face: Object.hasOwn(FACES, one.face) ? one.face : '🦁' });
+    });
+    current = raw.current;
+  } catch { /* First visit, or a private window. */ }
+  if (!players.length) players.push({ id: 1, name: '', face: '🦁' });
+  return { list: players, current: players.some(({ id }) => id === current) ? current : players[0].id };
+}
+
+const players = loadPlayers();
+const storePlayers = () => { try { localStorage.setItem(PLAYERS_KEY, JSON.stringify(players)); } catch { /* Private window. */ } };
+const currentPlayer = () => players.list.find(({ id }) => id === players.current);
+const playerName = (player) => player.name || FACES[player.face]; // Children who cannot type yet are named after their picture.
+
 /* ---------- Saved progress ---------- */
 
-const SAVE_KEY = 'huroof-adventure';
+// The first player keeps the key used before there were players, so earlier progress is still theirs.
+const saveKey = (id) => (id === 1 ? 'huroof-adventure' : `huroof-adventure-${id}`);
+const unsaved = new Map(); // Keeps players apart in a private window, where nothing can be stored.
 
 function blankSave() {
   return { done: {}, wear: {}, skill: {}, allOpen: false, story: false };
 }
 
-function loadSave() {
+function loadSave(id = players.current) {
   const save = blankSave();
   try {
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
+    const raw = unsaved.get(id) || JSON.parse(localStorage.getItem(saveKey(id))) || {};
     LANDS.forEach((land, l) => land.stops.forEach((_, s) => { if (raw.done?.[`${l}-${s}`]) save.done[`${l}-${s}`] = true; }));
     LETTERS.forEach(({ id }) => { if (Number.isFinite(raw.skill?.[id])) save.skill[id] = Math.max(0, Math.min(5, raw.skill[id])); });
     Object.entries(PRIZES).forEach(([stop, id]) => {
@@ -97,7 +130,31 @@ function loadSave() {
 }
 
 let save = loadSave();
-const storeSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* Private window. */ } };
+const storeSave = () => {
+  try {
+    localStorage.setItem(saveKey(players.current), JSON.stringify(save));
+    unsaved.delete(players.current);
+  } catch { unsaved.set(players.current, save); }
+};
+
+function switchPlayer(id) {
+  players.current = id;
+  storePlayers();
+  save = loadSave();
+}
+
+function addPlayer(name, face) {
+  const id = Math.max(...players.list.map((player) => player.id)) + 1;
+  players.list.push({ id, name, face });
+  storePlayers();
+}
+
+function removePlayer(id) {
+  players.list = players.list.filter((player) => player.id !== id);
+  unsaved.delete(id);
+  try { localStorage.removeItem(saveKey(id)); } catch { /* Private window. */ }
+  switchPlayer(players.list[0].id);
+}
 
 const isDone = (land, stop) => Boolean(save.done[`${land}-${stop}`]);
 const landDone = (land) => LANDS[land].stops.every((_, stop) => isDone(land, stop));

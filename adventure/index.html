@@ -26,7 +26,10 @@
       <div class="home-friends" id="home-friends"></div>
     </div>
     <p class="story" id="story" aria-live="polite"></p>
-    <button class="go-button" id="start" type="button"><span aria-hidden="true">▶</span> Play</button>
+    <div class="home-start" id="home-start">
+      <button class="go-button" id="start" type="button"><span aria-hidden="true">▶</span> Play</button>
+      <button class="player-chip open-players" type="button"></button>
+    </div>
   </main>
 
   <main class="screen map" id="map" hidden>
@@ -39,6 +42,7 @@
       <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
       <button class="grown-ups" id="open-grown-ups" type="button">Grown-ups</button>
     </nav>
+    <button class="player-chip open-players map-player" type="button"></button>
     <button class="go-button map-go" id="go" type="button"><span aria-hidden="true">▶</span> <span id="go-text">Go</span></button>
   </main>
 
@@ -66,6 +70,17 @@
     <div class="prize-stage" id="prize-stage"></div>
     <button class="go-button" id="prize-next" type="button"><span aria-hidden="true">▶</span> <span>Next</span></button>
   </main>
+
+  <dialog class="sheet players-sheet" id="players-sheet" aria-labelledby="players-title">
+    <div class="sheet-head"><h2 id="players-title">Who is playing?</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
+    <div class="players-grid" id="players-grid"></div>
+    <form id="player-form" hidden>
+      <label for="player-name">Name</label>
+      <input id="player-name" type="text" dir="auto" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" />
+      <fieldset><legend>Pick a picture</legend><div class="faces" id="faces"></div></fieldset>
+      <div class="form-actions"><button class="soft-button" id="player-back" type="button">Back</button><button class="soft-button save" type="submit">Save</button></div>
+    </form>
+  </dialog>
 
   <dialog class="sheet" id="friends-sheet" aria-labelledby="friends-title">
     <div class="sheet-head"><h2 id="friends-title">My letter friends</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
@@ -97,8 +112,9 @@
         <a class="soft-button" href="../">Play the classic game</a>
         <a class="soft-button" href="../audio/CREDITS.md">Sound credits</a>
         <button class="soft-button danger" id="reset" type="button">Start over</button>
+        <button class="soft-button danger" id="remove-player" type="button">Remove player</button>
       </div>
-      <p class="fine">No ads, no accounts, nothing to buy. Progress stays on this device.</p>
+      <p class="fine">No ads, no accounts, nothing to buy. Names and progress stay in this browser.</p>
     </div>
   </dialog>
 

@@ -21,6 +21,7 @@ function celebrate(count) {
 
 function showHome() {
   show('home');
+  drawChips();
   $('#home-scene').innerHTML = scenery(0);
   $('#home-camel').innerHTML = camel();
   const met = metLetters();
@@ -30,7 +31,7 @@ function showHome() {
 }
 
 async function tellStory() {
-  const start = $('#start');
+  const start = $('#home-start');
   start.hidden = true;
   const line = async (text) => {
     $('#story').textContent = text;
@@ -46,6 +47,77 @@ async function tellStory() {
   start.hidden = false;
   save.story = true;
   storeSave();
+}
+
+// The story comes first for a new player, then the map.
+async function enterMap() {
+  if (!save.story) {
+    if ($('#home').hidden) showHome();
+    await tellStory();
+  }
+  showMap();
+}
+
+/* ---------- Players ---------- */
+
+let chosen = false; // Whether someone has said who is playing since the page opened.
+let editing = null; // The player being changed, or null for a new one.
+
+const safeText = (text) => text.replace(/[&<>"]/g, (mark) => `&#${mark.charCodeAt(0)};`);
+const playerLabel = (player) => `<span class="face" aria-hidden="true">${player.face}</span><b dir="auto">${safeText(playerName(player))}</b>`;
+
+// For names inside an English sentence: keeps an Arabic name from reordering the words around it.
+const nameInText = () => `\u2068${playerName(currentPlayer())}\u2069`;
+
+function drawChips() {
+  document.querySelectorAll('.open-players').forEach((chip) => {
+    chip.innerHTML = playerLabel(currentPlayer());
+    chip.setAttribute('aria-label', `${playerName(currentPlayer())} is playing. Change player`);
+  });
+}
+
+function drawPlayers() {
+  $('#players-title').textContent = 'Who is playing?';
+  $('#player-form').hidden = true;
+  $('#players-grid').hidden = false;
+  $('#players-grid').innerHTML = players.list.map((player) => {
+    const stars = Object.keys((player.id === players.current ? save : loadSave(player.id)).done).length;
+    return `<div class="player${player.id === players.current ? ' current' : ''}">
+      <button class="player-pick" type="button" data-player="${player.id}">${playerLabel(player)}<small>⭐ ${stars}</small></button>
+      <button class="player-edit" type="button" data-edit="${player.id}" aria-label="Change ${safeText(playerName(player))}’s name or picture"><span aria-hidden="true">✏️</span></button>
+    </div>`;
+  }).join('') + (players.list.length < MAX_PLAYERS ? '<div class="player new"><button class="player-pick" id="new-player" type="button"><span class="face" aria-hidden="true">➕</span><b>New player</b></button></div>' : '');
+}
+
+function openPlayers() {
+  drawPlayers();
+  $('#players-sheet').showModal();
+  $(`[data-player="${players.current}"]`).focus({ preventScroll: true });
+}
+
+function editPlayer(player) {
+  editing = player;
+  const taken = players.list.map(({ face }) => face);
+  const face = player ? player.face : Object.keys(FACES).find((one) => !taken.includes(one));
+  $('#players-title').textContent = player ? 'Change player' : 'New player';
+  $('#players-grid').hidden = true;
+  $('#player-form').hidden = false;
+  $('#player-name').maxLength = NAME_LENGTH;
+  $('#player-name').value = player ? player.name : '';
+  $('#faces').innerHTML = Object.entries(FACES).map(([one, name]) => `<label><input type="radio" name="face" value="${one}" aria-label="${name}" ${one === face ? 'checked' : ''} /><span aria-hidden="true">${one}</span></label>`).join('');
+  hintName();
+  $('#player-name').focus({ preventScroll: true });
+}
+
+const pickedFace = () => $('#faces input:checked').value;
+function hintName() { $('#player-name').placeholder = FACES[pickedFace()]; }
+
+function pickPlayer(id) {
+  chosen = true;
+  if (id !== players.current) switchPlayer(id);
+  // Closing the sheet stops any sound, so start once it has closed.
+  $('#players-sheet').addEventListener('close', enterMap, { once: true });
+  $('#players-sheet').close();
 }
 
 /* ---------- Map ---------- */
@@ -98,6 +170,7 @@ function showMap(from) {
   hush();
   $('.reveal')?.remove();
   show('map');
+  drawChips();
   drawMap();
   const next = nextStop() || lastStop;
   placeWalker(from || next, false);
@@ -240,10 +313,12 @@ function drawCloset() {
 function drawGrownUps() {
   const met = metLetters();
   const strong = met.filter((item) => skillOf(item) >= 3);
-  $('#grown-summary').textContent = `${met.length} of 28 letters met, ${strong.length} known well.`;
+  $('#grown-summary').textContent = `${nameInText()}: ${met.length} of 28 letters met, ${strong.length} known well.`;
   $('#skill-grid').innerHTML = LETTERS.map((item) => `<span class="${isMet(item) || skillOf(item) ? (skillOf(item) >= 3 ? 'strong' : 'learning') : ''}" lang="ar" title="${item.name}">${item.letter}</span>`).join('');
   $('#all-open').checked = save.allOpen;
   $('#reset').textContent = 'Start over';
+  $('#remove-player').textContent = 'Remove player';
+  $('#remove-player').hidden = players.list.length < 2;
 }
 
 function openGrownUps() {
@@ -295,10 +370,28 @@ document.querySelectorAll('.sheet').forEach((sheet) => {
 });
 document.querySelectorAll('.sound-toggle').forEach((button) => button.addEventListener('click', () => setSound(!soundOn)));
 
-$('#start').addEventListener('click', async () => {
+$('#start').addEventListener('click', () => {
   sfx.tap();
-  if (!save.story) await tellStory();
-  showMap();
+  if (players.list.length > 1 && !chosen) openPlayers(); else enterMap();
+});
+document.querySelectorAll('.open-players').forEach((chip) => chip.addEventListener('click', () => { sfx.tap(); openPlayers(); }));
+$('#players-grid').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  sfx.tap();
+  if (button.dataset.player) pickPlayer(Number(button.dataset.player));
+  else editPlayer(players.list.find(({ id }) => id === Number(button.dataset.edit)) || null);
+});
+$('#faces').addEventListener('change', () => { sfx.pop(); hintName(); });
+$('#player-back').addEventListener('click', () => { sfx.tap(); drawPlayers(); });
+$('#player-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const name = $('#player-name').value.trim();
+  if (editing) { Object.assign(editing, { name, face: pickedFace() }); storePlayers(); } else addPlayer(name, pickedFace());
+  sfx.chime();
+  drawPlayers();
+  drawChips();
+  $(`[data-player="${(editing || players.list.at(-1)).id}"]`).focus();
 });
 $('#home-camel').addEventListener('click', () => {
   sfx.boing();
@@ -350,9 +443,17 @@ $('#closet-grid').addEventListener('click', (event) => {
 $('#all-open').addEventListener('change', (event) => { save.allOpen = event.target.checked; storeSave(); });
 $('#reset').addEventListener('click', () => {
   const button = $('#reset');
-  if (button.textContent === 'Start over') { button.textContent = 'Erase all progress?'; return; }
+  if (button.textContent === 'Start over') { button.textContent = `Erase ${nameInText()}’s progress?`; return; }
   save = blankSave();
   storeSave();
+  $('#grown-sheet').close();
+  showHome();
+});
+$('#remove-player').addEventListener('click', () => {
+  const button = $('#remove-player');
+  if (button.textContent === 'Remove player') { button.textContent = `Remove ${nameInText()} and their progress?`; return; }
+  removePlayer(players.current);
+  chosen = false;
   $('#grown-sheet').close();
   showHome();
 });

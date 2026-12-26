@@ -19,6 +19,7 @@ The wind blew the letters away, and Jamool the camel brings them home.
 - **Seven games:** egg surprise, bubble pop, sand painting (tracing), feed Jamool, find the pairs, peekaboo pots and the letter train (alphabet order).
 - **28 letter friends** to collect, and 21 dress-up prizes for Jamool. Each stop always gives the same prize: no luck, no shop, no timers.
 - **It adapts:** letters a child misses come back more often. Letters that sound alike are only offered together once a child knows them, if there are enough other letters to choose from.
+- **Players:** up to six children can share a device. Each has a name, a picture and their own progress. Tap the player's picture on the first screen or the map to swap. It is all saved in the browser (`localStorage`) and never sent anywhere. Removing a player is behind the Grown-ups button.
 - **Grown-ups** (hold the button for two seconds) shows progress and can open every land.
 - Instructions use the device's own English voice if it has one. The Arabic is always the recordings.
 - Sand painting checks that the whole letter is painted, dots included. It does not teach stroke order.
