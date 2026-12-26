@@ -336,15 +336,17 @@ function paintLetter(run, item, turn) {
     let reach = 20;
     let cells = [];
     let parts = 0;
+    let tally = []; // For each dot or stroke: how many cells it has, and how many are painted.
     let finished = false;
-    let last = null;
     let idle = 0;
     let hue = turn * 70;
+    let fresh = null; // The area painted since the last frame.
+    const fingers = new Map(); // Where each finger last was, so a resting palm never stops the painting finger.
 
     const setUp = () => {
-      const fresh = canvas.clientWidth;
-      if (!fresh || fresh === size || finished) return;
-      size = fresh;
+      const width = canvas.clientWidth;
+      if (!width || width === size || finished) return;
+      size = width;
       scale = Math.min(2, window.devicePixelRatio || 1);
       [canvas, mask, paint, wet].forEach((sheet) => { sheet.width = size * scale; sheet.height = size * scale; });
       const ink = mask.getContext('2d');
@@ -383,29 +385,50 @@ function paintLetter(run, item, turn) {
         }
         parts += 1;
       });
+      tally = Array.from({ length: parts }, () => ({ all: 0, done: 0 }));
+      cells.forEach((cell) => { tally[cell.part].all += 1; });
       const edge = cells.filter((cell) => around(cell).includes(undefined)).length;
       reach = Math.max(size * .055, Math.min(size * .1, cells.length / Math.max(1, edge) * step * 1.7));
     };
 
-    const draw = () => {
-      view.setTransform(1, 0, 0, 1, 0, 0);
-      view.clearRect(0, 0, canvas.width, canvas.height);
-      view.globalAlpha = .2;
-      view.drawImage(mask, 0, 0);
-      view.globalAlpha = 1;
+    // Redraws one area, or the whole letter. Small areas keep up with a fast finger on a slow tablet.
+    const draw = ({ left, top, right, bottom } = { left: 0, top: 0, right: size, bottom: size }) => {
+      const x = Math.floor(left * scale);
+      const y = Math.floor(top * scale);
+      const area = [x, y, Math.ceil(right * scale) - x, Math.ceil(bottom * scale) - y];
       const sheet = wet.getContext('2d');
-      sheet.globalCompositeOperation = 'source-over';
-      sheet.clearRect(0, 0, wet.width, wet.height);
+      [view, sheet].forEach((page) => { page.save(); page.beginPath(); page.rect(...area); page.clip(); page.clearRect(...area); });
       sheet.drawImage(paint, 0, 0);
       sheet.globalCompositeOperation = 'destination-in';
       sheet.drawImage(mask, 0, 0);
+      view.globalAlpha = .2;
+      view.drawImage(mask, 0, 0);
+      view.globalAlpha = 1;
       view.drawImage(wet, 0, 0);
+      [view, sheet].forEach((page) => page.restore());
     };
 
-    const share = (part) => {
-      const mine = part === undefined ? cells : cells.filter((cell) => cell.part === part);
-      return mine.filter((cell) => cell.done).length / mine.length;
+    // A finger can move many times between frames, but the screen only needs drawing once.
+    const drawSoon = (from, to) => {
+      if (!fresh) {
+        fresh = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+        window.requestAnimationFrame(() => {
+          const area = fresh;
+          fresh = null;
+          if (finished) return;
+          draw(area);
+          if (Math.random() < .3) sfx.sand();
+        });
+      }
+      const edge = reach + 2;
+      fresh.left = Math.min(fresh.left, from.x - edge, to.x - edge);
+      fresh.top = Math.min(fresh.top, from.y - edge, to.y - edge);
+      fresh.right = Math.max(fresh.right, from.x + edge, to.x + edge);
+      fresh.bottom = Math.max(fresh.bottom, from.y + edge, to.y + edge);
     };
+
+    const share = (part) => tally[part].done / tally[part].all;
+    const painted = () => tally.reduce((sum, part) => sum + part.done, 0) / cells.length;
 
     const finish = () => {
       if (finished) return;
@@ -423,8 +446,9 @@ function paintLetter(run, item, turn) {
       window.setTimeout(resolve, 500);
     };
 
-    const stroke = (x, y) => {
-      const from = last || { x, y };
+    const stroke = (id, { x, y }) => {
+      const from = fingers.get(id) || { x, y };
+      fingers.set(id, { x, y });
       const brush = paint.getContext('2d');
       hue += Math.hypot(x - from.x, y - from.y) * .45;
       brush.strokeStyle = `hsl(${hue % 360} 85% 60%)`;
@@ -440,39 +464,37 @@ function paintLetter(run, item, turn) {
       cells.forEach((cell) => {
         if (cell.done) return;
         const along = length ? Math.max(0, Math.min(1, ((cell.x - from.x) * lengthX + (cell.y - from.y) * lengthY) / length)) : 0;
-        if (Math.hypot(cell.x - from.x - along * lengthX, cell.y - from.y - along * lengthY) <= reach) cell.done = true;
+        if (Math.hypot(cell.x - from.x - along * lengthX, cell.y - from.y - along * lengthY) <= reach) { cell.done = true; tally[cell.part].done += 1; }
       });
-      last = { x, y };
       idle = 0;
       finger.hidden = true;
-      if (Math.random() < .3) sfx.sand();
-      draw();
-      if (share() > .9 && Array.from({ length: parts }, (_, part) => share(part)).every((value) => value > .7)) finish();
+      drawSoon(from, { x, y });
+      if (painted() > .9 && tally.every((_, part) => share(part) > .7)) finish();
     };
 
     const where = (event) => {
       const area = canvas.getBoundingClientRect();
-      return [(event.clientX - area.left) * size / area.width, (event.clientY - area.top) * size / area.height];
+      return { x: (event.clientX - area.left) * size / area.width, y: (event.clientY - area.top) * size / area.height };
     };
-    canvas.addEventListener('pointerdown', (event) => {
-      if (finished) return;
+    // The whole box listens, so a drag that starts on the wooden frame paints too.
+    box.addEventListener('pointerdown', (event) => {
+      if (finished || event.target.closest('.magic')) return;
       event.preventDefault();
-      canvas.setPointerCapture(event.pointerId);
-      last = null;
-      stroke(...where(event));
+      box.setPointerCapture(event.pointerId);
+      stroke(event.pointerId, where(event));
     });
-    canvas.addEventListener('pointermove', (event) => {
-      if (finished || !last) return;
+    box.addEventListener('pointermove', (event) => {
+      if (!fingers.has(event.pointerId)) return;
       const moves = event.getCoalescedEvents?.() || [];
-      (moves.length ? moves : [event]).forEach((move) => { if (!finished) stroke(...where(move)); });
+      (moves.length ? moves : [event]).forEach((move) => { if (!finished) stroke(event.pointerId, where(move)); });
     });
-    ['pointerup', 'pointercancel'].forEach((name) => canvas.addEventListener(name, () => { last = null; }));
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((name) => box.addEventListener(name, (event) => { fingers.delete(event.pointerId); }));
     $('.magic', box).addEventListener('click', () => { sfx.tap(); finish(); });
 
     // After a quiet moment, a finger points at a part that still needs paint.
     const nudge = window.setInterval(() => {
       idle += 1;
-      if (idle < 2 || last || finished || !cells.length) return;
+      if (idle < 2 || fingers.size || finished || !cells.length) return;
       const order = Array.from({ length: parts }, (_, part) => part).sort((a, b) => share(a) - share(b));
       const left = cells.filter((cell) => cell.part === order[0] && !cell.done);
       const spot = left[Math.floor(left.length / 2)];

@@ -205,8 +205,8 @@ svg { display: block; overflow: visible; }
 
 /* Sand painting */
 .trace { display: grid; place-items: center; }
-.sandbox { position: relative; width: min(100%, calc(100dvh - 270px)); max-width: 620px; aspect-ratio: 1; border: 12px solid #b9783f; border-radius: 40px; background: #ffe9b8 radial-gradient(#e8c380 1.6px, transparent 2px) 0 0 / 17px 17px; box-shadow: 0 9px 0 #8a5a2c; animation: pop-in .4s var(--bounce); }
-.sandbox canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.sandbox { position: relative; width: min(100%, calc(100dvh - 270px)); max-width: 620px; aspect-ratio: 1; border: 12px solid #b9783f; border-radius: 40px; background: #ffe9b8 radial-gradient(#e8c380 1.6px, transparent 2px) 0 0 / 17px 17px; box-shadow: 0 9px 0 #8a5a2c; animation: pop-in .4s var(--bounce); touch-action: none; }
+.sandbox canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
 .sandbox.finished { animation: hop .5s; }
 .finger { position: absolute; font-size: 3.4rem; line-height: 1; pointer-events: none; transform: translate(-45%, 0); animation: tap-here .7s ease-in-out infinite alternate; }
 @keyframes tap-here { to { transform: translate(-45%, 16px); } }
