@@ -1,4 +1,4 @@
-// Letters use the recordings shared with the classic game: ../audio/letters/<id>.mp3 and ../audio/words/<id>.mp3.
+// Letter and word recordings use the matching letter ID in audio/letters and audio/words.
 const LETTERS = [
   ['alif', 'ا', 'Alif', 'أسد', 'lion', '🦁'],
   ['baa', 'ب', 'Baa', 'بطة', 'duck', '🦆'],

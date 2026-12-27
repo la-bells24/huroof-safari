@@ -1,17 +1,12 @@
-# Huroof Safari
+# Huroof Adventure
 
-A playful Arabic alphabet sound game for children ages 4–8. Players hear an Arabic letter, tap the matching one, and help a camel cross the desert while filling a sticker book.
-
-There are two versions, and both stay playable:
-
-- **Huroof Adventure** (new): https://la-bells24.github.io/huroof-safari/adventure/
-- **Huroof Safari** (the classic game): https://la-bells24.github.io/huroof-safari/ (also saved as the git tag `classic-v1`)
+[Play Huroof Adventure](https://la-bells24.github.io/huroof-safari/)
 
 ## Run locally
 
 Open `index.html` in a browser, or serve this folder with any static web server. No build step is required.
 
-## Huroof Adventure (`adventure/`)
+## How to play
 
 The wind blew the letters away, and Jamool the camel brings them home.
 
@@ -26,21 +21,13 @@ The wind blew the letters away, and Jamool the camel brings them home.
 
 Files: `data.js` (letters, lands, prizes, saved progress), `audio.js`, `art.js` (all drawings, in SVG), `games.js` (one function per game), `main.js` (map, prizes, menus). Characters and scenery are original.
 
-## Huroof Safari, the classic game
-
-- Tap **Let's go!** Browsers only allow sound after a tap, so every game starts here.
-- Listen, then tap the matching letter. Tap the big speaker to hear it again.
-- A wrong tap plays that letter and then the right one. After two misses the answer wiggles.
-- Three rounds in each game ask which picture starts with the letter.
-- Each letter you find adds a sticker. Tap any letter in the sticker book to hear it. Stickers are saved on the device.
-
 ## On an iPad
 
 The game fits an iPad Air screen in portrait or landscape without scrolling. For full screen, open it in Safari and choose **Share → Add to Home Screen**.
 
 ## Sounds
 
-Both games play recordings of people from `audio/`, so the Arabic does not need an Arabic voice on the device. Each entry in `letters` in `app.js` (and `LETTERS` in `adventure/data.js`) has an `id` that matches `audio/letters/<id>.mp3` and `audio/words/<id>.mp3`. Speakers and licences are in [`audio/CREDITS.md`](audio/CREDITS.md).
+The game uses Arabic recordings from `audio/`. Each letter in `data.js` has an ID that matches the file names in `audio/letters/` and `audio/words/`. Speakers and licences are in [`audio/CREDITS.md`](audio/CREDITS.md).
 
 ## Accessibility
 

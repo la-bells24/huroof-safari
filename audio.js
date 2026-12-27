@@ -1,7 +1,7 @@
 /* ---------- Voices: recorded Arabic, plus the device's own English voice for instructions ---------- */
 
-const letterClip = (item) => `../audio/letters/${item.id}.mp3`;
-const wordClip = (item) => `../audio/words/${item.id}.mp3`;
+const letterClip = (item) => `audio/letters/${item.id}.mp3`;
+const wordClip = (item) => `audio/words/${item.id}.mp3`;
 const spoken = (text) => ({ text });
 
 let soundOn = true;
