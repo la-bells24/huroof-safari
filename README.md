@@ -2,6 +2,10 @@
 
 [Play Huroof Adventure](https://la-bells24.github.io/huroof-safari/)
 
+## Chinese edition
+
+[Play Hanzi Safari](chinese/) teaches 28 beginner-friendly Mandarin characters with the same map-and-mini-game style.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve this folder with any static web server. No build step is required.
