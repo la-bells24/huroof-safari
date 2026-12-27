@@ -21,13 +21,24 @@ function hush() {
 function playClip(clip) {
   return new Promise((resolve) => {
     // A stalled download must never freeze the game.
-    const timer = window.setTimeout(resolve, 4000);
-    const finish = () => { window.clearTimeout(timer); resolve(); };
-    endCurrent = finish;
-    voice.onended = finish;
-    voice.onerror = finish;
+    const timer = window.setTimeout(() => {
+      voice.pause();
+      finish(false);
+    }, 4000);
+    const finish = (played) => {
+      window.clearTimeout(timer);
+      if (endCurrent === cancel) {
+        endCurrent = null;
+        voice.onended = voice.onerror = null;
+      }
+      resolve(played);
+    };
+    const cancel = () => finish(false);
+    endCurrent = cancel;
+    voice.onended = () => finish(true);
+    voice.onerror = cancel;
     voice.src = clipCache.get(clip) || clip;
-    voice.play().catch(finish);
+    voice.play().catch(cancel);
   });
 }
 
@@ -54,23 +65,24 @@ function speak(text) {
   });
 }
 
-// Plays clips and spoken lines in order. Resolves true if it got to the end, false if something newer took over.
+// False means a newer request took over or a recording could not be played.
 async function say(...parts) {
   hush();
   const turn = voiceTurn;
   if (!soundOn) { await pause(500); return turn === voiceTurn; }
+  let heard = true;
   document.body.classList.add('is-talking');
   for (const part of parts) {
     if (typeof part === 'number') await pause(part);
     else if (typeof part === 'function') part();
-    else if (typeof part === 'string') await playClip(part);
+    else if (typeof part === 'string') { if (!await playClip(part)) heard = false; }
     else await speak(part.text);
     if (turn !== voiceTurn) return false;
     await pause(110);
     if (turn !== voiceTurn) return false;
   }
   document.body.classList.remove('is-talking');
-  return true;
+  return heard;
 }
 
 // Keep every clip in memory so taps answer instantly, even on slow wifi.

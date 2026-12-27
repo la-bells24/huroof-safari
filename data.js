@@ -1,34 +1,34 @@
 // Letter and word recordings use the matching letter ID in audio/letters and audio/words.
 const LETTERS = [
-  ['alif', 'ا', 'Alif', 'أسد', 'lion', '🦁'],
-  ['baa', 'ب', 'Baa', 'بطة', 'duck', '🦆'],
-  ['taa', 'ت', 'Taa', 'تفاح', 'apples', '🍎'],
-  ['thaa', 'ث', 'Thaa', 'ثعبان', 'snake', '🐍'],
-  ['jeem', 'ج', 'Jeem', 'جمل', 'camel', '🐪'],
-  ['hhaa', 'ح', 'Ḥaa', 'حوت', 'whale', '🐳'],
-  ['khaa', 'خ', 'Khaa', 'خبز', 'bread', '🍞'],
-  ['daal', 'د', 'Daal', 'ديك', 'rooster', '🐓'],
-  ['dhaal', 'ذ', 'Dhaal', 'ذرة', 'corn', '🌽'],
-  ['raa', 'ر', 'Raa', 'ريشة', 'feather', '🪶'],
-  ['zaay', 'ز', 'Zaay', 'زرافة', 'giraffe', '🦒'],
-  ['seen', 'س', 'Seen', 'سمكة', 'fish', '🐟'],
-  ['sheen', 'ش', 'Sheen', 'شمس', 'sun', '☀️'],
-  ['saad', 'ص', 'Ṣaad', 'صقر', 'falcon', '🦅'],
-  ['daad', 'ض', 'Ḍaad', 'ضفدع', 'frog', '🐸'],
-  ['ttaa', 'ط', 'Ṭaa', 'طاووس', 'peacock', '🦚'],
-  ['zhaa', 'ظ', 'Ẓaa', 'ظل', 'shadow', '👤'],
-  ['ayn', 'ع', 'Ayn', 'عنب', 'grapes', '🍇'],
-  ['ghayn', 'غ', 'Ghayn', 'غزال', 'gazelle', '🦌'],
-  ['faa', 'ف', 'Faa', 'فراشة', 'butterfly', '🦋'],
-  ['qaaf', 'ق', 'Qaaf', 'قمر', 'moon', '🌙'],
-  ['kaaf', 'ك', 'Kaaf', 'كتاب', 'book', '📘'],
-  ['laam', 'ل', 'Laam', 'ليمون', 'lemon', '🍋'],
-  ['meem', 'م', 'Meem', 'موزة', 'banana', '🍌'],
-  ['noon', 'ن', 'Noon', 'نمر', 'tiger', '🐯'],
-  ['haa', 'ه', 'Haa', 'هاتف', 'phone', '📱'],
-  ['waaw', 'و', 'Waaw', 'وردة', 'rose', '🌹'],
-  ['yaa', 'ي', 'Yaa', 'ياسمين', 'jasmine', '🌼']
-].map(([id, letter, name, word, english, emoji], index) => ({ id, letter, name, word, english, emoji, index }));
+  ['alif', 'ا', 'Alif', 'أسد', 'lion'],
+  ['baa', 'ب', 'Baa', 'بطة', 'duck'],
+  ['taa', 'ت', 'Taa', 'تفاح', 'apples'],
+  ['thaa', 'ث', 'Thaa', 'ثعبان', 'snake'],
+  ['jeem', 'ج', 'Jeem', 'جمل', 'camel'],
+  ['hhaa', 'ح', 'Ḥaa', 'حوت', 'whale'],
+  ['khaa', 'خ', 'Khaa', 'خبز', 'bread'],
+  ['daal', 'د', 'Daal', 'ديك', 'rooster'],
+  ['dhaal', 'ذ', 'Dhaal', 'ذرة', 'corn'],
+  ['raa', 'ر', 'Raa', 'ريشة', 'feather'],
+  ['zaay', 'ز', 'Zaay', 'زرافة', 'giraffe'],
+  ['seen', 'س', 'Seen', 'سمكة', 'fish'],
+  ['sheen', 'ش', 'Sheen', 'شمس', 'sun'],
+  ['saad', 'ص', 'Ṣaad', 'صقر', 'falcon'],
+  ['daad', 'ض', 'Ḍaad', 'ضفدع', 'frog'],
+  ['ttaa', 'ط', 'Ṭaa', 'طاووس', 'peacock'],
+  ['zhaa', 'ظ', 'Ẓaa', 'ظل', 'shadow'],
+  ['ayn', 'ع', 'Ayn', 'عنب', 'grapes'],
+  ['ghayn', 'غ', 'Ghayn', 'غزال', 'gazelle'],
+  ['faa', 'ف', 'Faa', 'فراشة', 'butterfly'],
+  ['qaaf', 'ق', 'Qaaf', 'قمر', 'moon'],
+  ['kaaf', 'ك', 'Kaaf', 'كتاب', 'book'],
+  ['laam', 'ل', 'Laam', 'ليمون', 'lemon'],
+  ['meem', 'م', 'Meem', 'موزة', 'banana'],
+  ['noon', 'ن', 'Noon', 'نمر', 'tiger'],
+  ['haa', 'ه', 'Haa', 'هاتف', 'phone'],
+  ['waaw', 'و', 'Waaw', 'وردة', 'rose'],
+  ['yaa', 'ي', 'Yaa', 'ياسمين', 'jasmine']
+].map(([id, letter, name, word, english], index) => ({ id, letter, name, word, english, index }));
 
 const letterById = (id) => LETTERS.find((item) => item.id === id);
 
@@ -38,40 +38,34 @@ const SOUND_ALIKES = [
   ['daal', 'daad'], ['dhaal', 'zhaa', 'zaay'], ['qaaf', 'kaaf']
 ];
 
+// Index of each painting in the four-by-four inventory sheet.
+const ICONS = ['hatch', 'pop', 'trace', 'feed', 'memory', 'peek', 'caravan', 'echo',
+  'dots', 'build', 'book', 'games', 'hat', 'map', 'gift', 'star'];
 const GAMES = {
-  hatch: { icon: '🥚', title: 'Egg surprise' },
-  pop: { icon: '🫧', title: 'Bubble pop' },
-  trace: { icon: '🖍️', title: 'Sand painting' },
-  feed: { icon: '🍪', title: 'Feed Jamool' },
-  memory: { icon: '🃏', title: 'Find the pairs' },
-  peek: { icon: '🏺', title: 'Peekaboo pots' },
-  caravan: { icon: '🚂', title: 'Letter train' },
-  kite: { icon: '🪁', title: 'Kite chase' }
+  hatch: { title: 'Egg surprise', action: 'Wake the letters' },
+  pop: { title: 'Bubble pop', action: 'Pop the bubbles' },
+  trace: { title: 'Sand painting', action: 'Paint the letters' },
+  feed: { title: 'Feed Jamool', action: 'Feed Jamool' },
+  memory: { title: 'Find the pairs', action: 'Match the pairs' },
+  peek: { title: 'Peekaboo pots', action: 'Find the letters' },
+  caravan: { title: 'Letter train', action: 'Fix the train' },
+  echo: { title: 'Kite echo', action: 'Follow the kites' },
+  dots: { title: 'Dot shop', action: 'Fix the dots' },
+  build: { title: 'Word maker', action: 'Build the words' }
 };
 
-// Seven lands with four letters each. Every land has five short stops.
+// The first five indices in each land keep the original save and prize IDs.
 const LANDS = [
-  { name: 'Green Oasis', sky: '#b9ecf2', hill: '#9bd8b0', ground: '#f5d592', path: '#fff1cc', stops: ['hatch', 'pop', 'trace', 'feed', 'memory'] },
-  { name: 'Sunny Dunes', sky: '#ffe3b3', hill: '#f7c877', ground: '#f0b05f', path: '#ffe9c0', stops: ['hatch', 'peek', 'trace', 'caravan', 'pop'] },
-  { name: 'Happy Farm', sky: '#c4ecf7', hill: '#b5e08a', ground: '#8fcf6b', path: '#f8edc2', stops: ['hatch', 'feed', 'trace', 'memory', 'peek'] },
-  { name: 'Shell Beach', sky: '#a6e0fb', hill: '#58c3dd', ground: '#fbe0a0', path: '#fff6dd', stops: ['hatch', 'pop', 'trace', 'caravan', 'feed'] },
-  { name: 'Starry Night', sky: '#3d3f86', hill: '#5f55a6', ground: '#8069bd', path: '#cbbcf2', stops: ['hatch', 'memory', 'trace', 'peek', 'caravan'] },
-  { name: 'Busy Market', sky: '#ffd3c4', hill: '#f3a68c', ground: '#e98f72', path: '#ffe3d2', stops: ['hatch', 'feed', 'trace', 'pop', 'memory'] },
-  { name: 'Rainbow Palace', sky: '#dccfff', hill: '#b7a3ee', ground: '#8ed3bf', path: '#f3fff9', stops: ['hatch', 'peek', 'trace', 'feed', 'caravan'] }
-];
+  ['Green Oasis', 'oasis', 'red', '#f44843', ['hatch', 'pop', 'trace', 'feed', 'memory', 'echo']],
+  ['Sunny Dunes', 'dunes', 'orange', '#ff8317', ['hatch', 'peek', 'trace', 'caravan', 'pop', 'dots']],
+  ['Happy Farm', 'farm', 'yellow', '#ffce27', ['hatch', 'feed', 'trace', 'memory', 'peek', 'build']],
+  ['Shell Beach', 'beach', 'green', '#74c837', ['hatch', 'pop', 'trace', 'caravan', 'feed', 'echo']],
+  ['Starry Night', 'night', 'blue', '#10b7e8', ['hatch', 'memory', 'trace', 'peek', 'caravan', 'dots']],
+  ['Busy Market', 'market', 'indigo', '#5359d8', ['hatch', 'feed', 'trace', 'pop', 'memory', 'build']],
+  ['Rainbow Palace', 'palace', 'violet', '#ae47dc', ['hatch', 'peek', 'trace', 'feed', 'caravan', 'build']]
+].map(([name, scene, ribbon, color, stops]) => ({ name, scene, ribbon, color, stops }));
 const LETTERS_PER_LAND = 4;
 const landLetters = (land) => LETTERS.slice(land * LETTERS_PER_LAND, (land + 1) * LETTERS_PER_LAND);
-
-// The journey is also a read-aloud story. Each land adds one small chapter and one clear reason to keep searching.
-const STORY_CHAPTERS = [
-  { title: 'The wind at Green Oasis', body: 'Jamool was carrying the letters home when a warm wind lifted them from his satchel. Alif, Baa, Taa and Thaa tumbled into the oasis and hid among the palms.', mission: 'Find the first four friends and learn the sounds they make.' },
-  { title: 'A trail across Sunny Dunes', body: 'The first friends drew a trail in the sand. It led over the bright dunes, where four more letters were waiting beside a little explorer tent.', mission: 'Follow the trail and bring the next four letters back to the caravan.' },
-  { title: 'The secret at Happy Farm', body: 'A friendly rooster heard the missing letters calling from the farm. The gate was stuck, so Jamool needs your sharp eyes and kind listening to open it.', mission: 'Help the farm friends call out their letters.' },
-  { title: 'Message in a Shell Beach', body: 'A shell carried a tiny message from the sea. It said the letters were playing hide-and-seek along the shore, where waves make a new path every minute.', mission: 'Search the beach, match the clues and rescue the shore letters.' },
-  { title: 'The lanterns of Starry Night', body: 'Night fell softly over the safari. The stars could only light the way when the letters were placed in the right order, so Jamool looked up and waited for your help.', mission: 'Light the lanterns and guide the letter train through the night.' },
-  { title: 'A mix-up at Busy Market', body: 'At the market, every stall had a different sound. The letters had been mixed into baskets of treats, and only a careful listener could tell each friend where it belonged.', mission: 'Sort the market sounds and make room in Jamool’s satchel.' },
-  { title: 'Home at Rainbow Palace', body: 'At last, a rainbow appeared above the palace. The lost letters gathered for a grand hello, but the final gate would open only when every friend was remembered.', mission: 'Welcome the last friends and celebrate the complete alphabet.' }
-];
 
 // Dress-up prizes. Which prize each stop gives is fixed: no luck, no shop, nothing to buy.
 const PRIZES = {
@@ -121,8 +115,9 @@ const playerName = (player) => player.name || FACES[player.face]; // Children wh
 const saveKey = (id) => (id === 1 ? 'huroof-adventure' : `huroof-adventure-${id}`);
 const unsaved = new Map(); // Keeps players apart in a private window, where nothing can be stored.
 
+const stopKey = (land, stop) => [land, stop].join('-');
 function blankSave() {
-  return { done: {}, wear: {}, skill: {}, allOpen: false, story: false, chapters: {} };
+  return { done: {}, wear: {}, skill: {}, allOpen: false, chapters: {}, endings: {}, bookmark: 0, version: 2 };
 }
 
 function loadSave(id = players.current) {
@@ -136,10 +131,15 @@ function loadSave(id = players.current) {
       if (save.done[stop] && raw.wear?.[slot] === id) save.wear[slot] = id;
     });
     save.allOpen = raw.allOpen === true;
-    save.story = raw.story === true;
-    if (raw.chapters && typeof raw.chapters === 'object') {
-      Object.keys(raw.chapters).forEach((land) => { if (STORY_CHAPTERS[land] && raw.chapters[land] === true) save.chapters[land] = true; });
-    }
+    if (Number.isInteger(raw.bookmark) && raw.bookmark > 0) save.bookmark = raw.bookmark;
+    // Existing players keep every unlocked land and prize. Treat an old five-stop
+    // finish as a completed chapter. The new sixth games can still be replayed.
+    LANDS.forEach((land, l) => {
+      const legacy = raw.version !== 2 && land.stops.slice(0, 5).every((_, s) => save.done[stopKey(l, s)]);
+      if (legacy) save.done[stopKey(l, 5)] = true;
+      if (raw.version === 2 && raw.chapters?.[l] === true) save.chapters[l] = true;
+      if (raw.endings?.[l] === true || legacy) save.endings[l] = true;
+    });
   } catch { /* First visit, or a private window. */ }
   return save;
 }
@@ -173,8 +173,10 @@ function removePlayer(id) {
 
 const isDone = (land, stop) => Boolean(save.done[`${land}-${stop}`]);
 const landDone = (land) => LANDS[land].stops.every((_, stop) => isDone(land, stop));
-const landOpen = (land) => save.allOpen || land === 0 || landDone(land - 1);
-const stopOpen = (land, stop) => landOpen(land) && (save.allOpen || stop === 0 || isDone(land, stop - 1));
+const landOpen = (land) => save.allOpen || land === 0 || landDone(land - 1) || LANDS[land].stops.some((_, s) => isDone(land, s));
+const stopOpen = (land, stop) => landOpen(land) && (save.allOpen || stop === 0 || isDone(land, stop) || isDone(land, stop - 1));
+const ribbonCount = () => LANDS.filter((_, l) => landDone(l)).length;
+const pendingEnding = (except = -1) => LANDS.findIndex((_, l) => l !== except && landDone(l) && !save.endings[l]);
 const isMet = (item) => isDone(Math.floor(item.index / LETTERS_PER_LAND), 0);
 const metLetters = () => LETTERS.filter(isMet);
 const ownedPrizes = () => Object.entries(PRIZES).filter(([stop]) => save.done[stop]).map(([, id]) => id);

@@ -2,100 +2,159 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#b9ecf2" />
-  <meta name="description" content="Explore seven lands, learn 28 Arabic letters and help Jamool the camel bring his friends home." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#21bad5" />
+  <meta name="description" content="Play with 28 Arabic letters. Help Jamool the camel find seven lost ribbons and fly a rainbow kite in this illustrated adventure for ages 4–8." />
+  <meta property="og:title" content="Huroof Safari · Jamool and the rainbow kite" />
+  <meta property="og:description" content="Explore seven lands and play ten games with the Arabic alphabet." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://la-bells24.github.io/huroof-safari/assets/cover.jpg" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Huroof" />
-  <title>Huroof Safari | Arabic letters for kids</title>
-  <link rel="apple-touch-icon" href="icon.png" />
-  <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet" />
+  <title>Huroof Safari · Jamool and the rainbow kite</title>
+  <link rel="apple-touch-icon" href="assets/jamool.png" />
+  <link rel="icon" type="image/png" href="assets/jamool.png" />
+  <link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/baloo-arabic.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="games.css" />
 </head>
 <body>
-  <!-- Browsers only allow sound after a tap, so everything starts from this screen. -->
   <main class="screen home" id="home">
-    <div class="backdrop" id="home-scene"></div>
-    <div class="home-hero">
-      <p class="home-kicker"><span aria-hidden="true">✦</span> An Arabic letter adventure <span aria-hidden="true">✦</span></p>
-      <img class="title-art" src="assets/huroof-logo.webp" alt="Huroof Safari" />
-      <p class="home-subtitle">Bring 28 letter friends home with Jamool.</p>
-    </div>
-    <div class="home-cast">
-      <button class="home-camel" id="home-camel" type="button" aria-label="Jamool the camel"></button>
-      <div class="home-friends" id="home-friends"></div>
-    </div>
-    <p class="story" id="story" aria-live="polite"></p>
-    <div class="home-start" id="home-start">
-      <button class="go-button" id="start" type="button"><span aria-hidden="true">▶</span> Play</button>
-      <button class="player-chip open-players" type="button"></button>
-    </div>
-  </main>
-
-  <main class="screen map" id="map" hidden>
-    <h1 class="sr-only">Adventure map</h1>
-    <div class="world" id="world" dir="rtl"></div>
-    <nav class="map-bar" aria-label="Places">
-      <button class="round-button" id="open-friends" type="button" aria-label="My letter friends"></button>
-      <button class="round-button" id="open-story" type="button" aria-label="Story chapters">📖</button>
-      <button class="round-button" id="open-games" type="button" aria-label="All games"><span aria-hidden="true">🎮</span></button>
-      <button class="round-button" id="open-closet" type="button" aria-label="Dress up Jamool"><span aria-hidden="true">👒</span></button>
-      <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
-      <button class="grown-ups" id="open-grown-ups" type="button">Grown-ups</button>
+    <picture class="backdrop">
+      <source media="(max-aspect-ratio: 5/6)" srcset="assets/oasis-title-portrait.webp" />
+      <img src="assets/oasis-title.webp" alt="" fetchpriority="high" />
+    </picture>
+    <header class="toolbar">
+      <button class="player-chip open-players" type="button" aria-label="Change player"></button>
+      <div class="tools">
+        <button class="pill" id="read-book" type="button" aria-label="Read the whole story"><span data-symbol="book"></span>Story</button>
+        <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true"></button>
+        <button class="round-button open-grown" type="button" aria-label="Grown-ups" data-symbol="gear"></button>
+      </div>
+    </header>
+    <h1><img class="title-art" src="assets/huroof-logo.webp" alt="Huroof Safari" fetchpriority="high" /></h1>
+    <button class="home-camel" id="home-camel" type="button" aria-label="Say hello to Jamool"></button>
+    <nav class="home-start" aria-label="Play Huroof Safari">
+      <button class="shortcut open-friends" type="button"><span data-art="book"></span>My letters</button>
+      <button class="go-button" id="start" type="button"><span data-symbol="play"></span><span id="start-label">Play</span></button>
+      <button class="shortcut open-games" type="button"><span data-art="games"></span>Games</button>
     </nav>
-    <button class="player-chip open-players map-player" type="button"></button>
-    <aside class="quest-card" id="quest-card" aria-live="polite">
-      <span class="quest-kicker">JAMOOL'S QUEST</span>
-      <strong id="quest-progress">0 / 28 letter friends home</strong>
-      <small id="quest-next">Your first stop is waiting.</small>
-    </aside>
-    <button class="go-button map-go" id="go" type="button"><span aria-hidden="true">▶</span> <span id="go-text">Next stop</span></button>
   </main>
 
-  <main class="screen play" id="play" hidden>
-    <h1 class="sr-only" id="play-title"></h1>
+  <main class="screen chapter" id="chapter" hidden aria-labelledby="story-title">
+    <header class="toolbar">
+      <button class="round-button" id="story-close" type="button" aria-label="Go back" data-symbol="back"></button>
+      <span class="page-count" id="page-count"></span>
+      <div class="tools">
+        <button class="round-button" id="story-first" type="button" aria-label="Back to the first page" data-symbol="again" hidden></button>
+        <button class="pill" id="story-skip" type="button">Skip <span data-symbol="skip"></span></button>
+        <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true"></button>
+      </div>
+    </header>
+    <article class="book-page">
+      <figure class="page-art">
+        <img id="story-art" alt="" />
+        <button class="story-word" id="story-word" type="button" hidden></button>
+      </figure>
+      <div class="page-body">
+        <div class="page-copy" aria-live="polite">
+          <h1 id="story-title" tabindex="-1"></h1>
+          <p id="story-text"></p>
+        </div>
+        <nav class="page-actions" aria-label="Story controls">
+          <button class="round-button" id="story-read" type="button" aria-label="Read again" data-symbol="voice"></button>
+          <button class="round-button" id="story-prev" type="button" aria-label="Previous page" data-symbol="back"></button>
+          <button class="go-button" id="story-next" type="button"><span id="story-next-text">Next</span><span data-symbol="forward"></span></button>
+        </nav>
+      </div>
+    </article>
+  </main>
+
+  <main class="screen map" id="map" hidden aria-labelledby="land-name">
+    <div class="backdrop" id="map-scene"></div>
+    <header class="toolbar">
+      <div class="tools">
+        <button class="round-button" id="back-home" type="button" aria-label="Home" data-symbol="home"></button>
+        <button class="player-chip open-players" type="button" aria-label="Change player"></button>
+      </div>
+      <div class="tools">
+        <button class="pill score" id="open-story" type="button"><span data-art="echo"></span><span id="ribbons"></span></button>
+        <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true"></button>
+        <button class="round-button open-grown" id="open-grown-ups" type="button" aria-label="Grown-ups" data-symbol="gear"></button>
+      </div>
+    </header>
+    <div class="map-title">
+      <button class="round-button" id="next-land" type="button" aria-label="Next land" data-symbol="back"></button>
+      <div>
+        <button class="land-index" id="lands" type="button" aria-label="Choose a land"></button>
+        <h1 id="land-name" class="outlined"></h1>
+        <div class="land-letters" id="land-letters" dir="rtl"></div>
+      </div>
+      <button class="round-button" id="prev-land" type="button" aria-label="Previous land" data-symbol="forward"></button>
+    </div>
+    <nav class="world" id="world" aria-label="Adventure trail"></nav>
+    <nav class="dock" aria-label="Adventure controls">
+      <button class="shortcut open-friends" id="open-friends" type="button"><span data-art="book"></span>Letters</button>
+      <button class="shortcut open-games" id="open-games" type="button"><span data-art="games"></span>Games</button>
+      <button class="go-button" id="go" type="button"><span data-symbol="play"></span><span id="go-text"></span></button>
+      <button class="shortcut" id="open-closet" type="button"><span data-art="hat"></span>Dress up</button>
+      <button class="shortcut" id="open-book" type="button"><span data-art="map"></span>Story</button>
+    </nav>
+  </main>
+
+  <main class="screen play" id="play" hidden aria-labelledby="play-title">
     <div class="backdrop" id="play-scene"></div>
-    <header class="play-bar">
-      <button class="round-button" id="leave" type="button" aria-label="Back to the map"><span aria-hidden="true">🗺️</span></button>
-      <div class="play-heading"><span id="play-land"></span><strong id="play-game"></strong></div>
-      <div class="beads" id="beads" role="img" aria-label="Progress"></div>
-      <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
+    <header class="toolbar play-bar">
+      <button class="round-button" id="leave" type="button" aria-label="Back to the map" data-symbol="back"></button>
+      <div class="play-heading">
+        <h1 id="play-title" class="outlined"></h1>
+        <div class="beads" id="beads" role="img" aria-label="Progress"></div>
+      </div>
+      <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true"></button>
     </header>
     <div class="arena" id="arena"></div>
     <footer class="host">
       <div class="host-camel" id="host-camel" aria-hidden="true"></div>
-      <button class="bubble-box" id="hear" type="button" aria-label="Hear it again">
-        <span class="bubble-letter" id="bubble-letter" aria-hidden="true">🔊</span>
-        <span class="bubble-text" id="bubble-text" aria-live="polite"></span>
-      </button>
+      <div class="instruction">
+        <button class="bubble-box" id="hear" type="button" aria-label="Hear it again">
+          <span class="bubble-letter" id="bubble-letter" aria-hidden="true"></span>
+          <span class="bubble-text" id="bubble-text" aria-live="polite"></span>
+        </button>
+        <button class="pill" id="hint" type="button"><span data-symbol="hint"></span>Hint</button>
+      </div>
     </footer>
   </main>
 
-  <dialog class="sheet story-sheet" id="story-sheet" aria-labelledby="story-title">
-    <button class="round-button close story-close" type="button" aria-label="Close story">✕</button>
-    <div class="story-art"><img src="assets/oasis-title.webp" alt="Jamool and letter friends at an oasis" /></div>
-    <div class="story-copy">
-      <p class="chapter-label" id="chapter-label">Chapter 1 · The wind at Green Oasis</p>
-      <h2 id="story-title"></h2>
-      <p id="story-body"></p>
-      <p class="story-mission" id="story-mission"></p>
-      <div class="story-actions"><button class="soft-button" id="story-read" type="button">🔊 Read aloud</button><button class="go-button story-start" id="story-start" type="button">Start the search <span aria-hidden="true">→</span></button></div>
-    </div>
-  </dialog>
-
-  <main class="screen prize" id="prize" hidden>
+  <main class="screen prize" id="prize" hidden aria-labelledby="prize-title">
     <div class="backdrop" id="prize-scene"></div>
-    <h2 id="prize-title"></h2>
+    <header class="toolbar">
+      <button class="round-button" id="prize-leave" type="button" aria-label="Back to the map" data-symbol="back"></button>
+      <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true"></button>
+    </header>
+    <h1 class="outlined" id="prize-title"></h1>
     <div class="prize-stage" id="prize-stage"></div>
-    <button class="go-button" id="prize-next" type="button"><span aria-hidden="true">▶</span> <span>Next</span></button>
+    <p id="prize-note"></p>
+    <div class="prize-actions">
+      <button class="pill" id="prize-replay" type="button"><span data-symbol="again"></span>Again</button>
+      <button class="go-button" id="prize-next" type="button"><span id="prize-next-text"></span><span data-symbol="forward"></span></button>
+    </div>
   </main>
 
+  <dialog class="sheet story-sheet" id="stories" aria-labelledby="book-title">
+    <div class="sheet-head"><h2 id="book-title">Jamool’s story</h2><button class="round-button close" type="button" aria-label="Close" data-symbol="close"></button></div>
+    <div class="ribbon-track" id="ribbon-track"></div>
+    <div class="chapters" id="chapters"></div>
+  </dialog>
+
+  <dialog class="sheet" id="games-sheet" aria-labelledby="games-title">
+    <div class="sheet-head"><h2 id="games-title">Pick a game</h2><button class="round-button close" type="button" aria-label="Close" data-symbol="close"></button></div>
+    <label class="practice-picker">Play with <select id="practice"></select></label>
+    <div class="games-grid" id="games-grid"></div>
+  </dialog>
   <dialog class="sheet players-sheet" id="players-sheet" aria-labelledby="players-title">
-    <div class="sheet-head"><h2 id="players-title">Who is playing?</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
+    <div class="sheet-head"><h2 id="players-title">Who is playing?</h2><button class="round-button close" type="button" aria-label="Close" data-symbol="close"></button></div>
     <div class="players-grid" id="players-grid"></div>
     <form id="player-form" hidden>
       <label for="player-name">Name</label>
@@ -106,22 +165,19 @@
   </dialog>
 
   <dialog class="sheet" id="friends-sheet" aria-labelledby="friends-title">
-    <div class="sheet-head"><h2 id="friends-title">My letter friends</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
+    <div class="sheet-head"><h2 id="friends-title">My letter friends</h2><button class="round-button close" type="button" aria-label="Close" data-symbol="close"></button></div>
+    <p id="friends-tip"></p>
     <div class="friends-grid" id="friends-grid" dir="rtl"></div>
   </dialog>
 
-  <dialog class="sheet" id="games-sheet" aria-labelledby="games-title">
-    <div class="sheet-head"><h2 id="games-title">Pick a game</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
-    <div class="games-grid" id="games-grid"></div>
-  </dialog>
-
   <dialog class="sheet closet" id="closet-sheet" aria-labelledby="closet-title">
-    <div class="sheet-head"><h2 id="closet-title">Dress up Jamool</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
+    <div class="sheet-head"><h2 id="closet-title">Dress up Jamool</h2><button class="round-button close" type="button" aria-label="Close" data-symbol="close"></button></div>
+    <p id="closet-tip" aria-live="polite"></p>
     <div class="closet-body"><div class="closet-camel" id="closet-camel"></div><div class="closet-grid" id="closet-grid"></div></div>
   </dialog>
 
   <dialog class="sheet grown-sheet" id="grown-sheet" aria-labelledby="grown-title">
-    <div class="sheet-head"><h2 id="grown-title">For grown-ups</h2><button class="round-button close" type="button" aria-label="Close">✕</button></div>
+    <div class="sheet-head"><h2 id="grown-title">For grown-ups</h2><button class="round-button close" type="button" aria-label="Close" data-symbol="close"></button></div>
     <div id="gate">
       <p>Press and hold the button for two seconds.</p>
       <button class="hold-button" id="hold" type="button"><span>Hold me</span></button>
@@ -145,7 +201,9 @@
   <script src="data.js"></script>
   <script src="audio.js"></script>
   <script src="art.js"></script>
+  <script src="story.js"></script>
   <script src="games.js"></script>
+  <script src="missions.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

@@ -9,20 +9,30 @@ class Run {
     this.cleanups = [];
     this.arena = $('#arena');
     this.arena.replaceChildren();
+    this.arena.inert = false;
     this.arena.className = 'arena';
     this.again = () => {};
+    this.hint = () => {
+      if (!this.target) return;
+      this.showTarget(true);
+      $('#bubble-text').textContent = `This is ${this.target.name}.`;
+      say(letterClip(this.target));
+    };
   }
 
   end() {
     this.alive = false;
     this.cleanups.forEach((clean) => clean());
     this.cleanups = [];
+    this.arena.inert = true;
     hush();
   }
 
   // Wraps any promise so nothing carries on after the child has left.
   hold(promise) {
-    return new Promise((resolve) => { Promise.resolve(promise).then((value) => { if (this.alive) resolve(value); }); });
+    return new Promise((resolve, reject) => {
+      Promise.resolve(promise).then((value) => { if (this.alive) resolve(value); }, reject);
+    });
   }
 
   wait(ms) { return this.hold(pause(ms)); }
@@ -33,13 +43,28 @@ class Run {
     this.target = item;
     this.showTarget(!soundOn);
     const clips = item ? [letterClip(item)] : [];
-    this.again = () => say(...(item ? clips : [spoken(text)]));
-    return this.hold(say(...(intro ? [spoken(text)] : []), ...clips));
+    const prompt = async (...parts) => {
+      const result = say(...parts);
+      const turn = voiceTurn;
+      if (!await result && this.alive && this.target === item && item && turn === voiceTurn) {
+        this.showTarget(true);
+      }
+    };
+    this.again = () => prompt(...(item ? clips : [spoken(text)]));
+    return this.hold(prompt(...(intro ? [spoken(text)] : []), ...clips));
   }
 
   // The letter itself is the clue when sound is off or a child is stuck.
   showTarget(show) {
-    $('#bubble-letter').innerHTML = show && this.target ? letterArt(this.target) : '🔊';
+    if (this.replayVisual) {
+      $('#bubble-letter').innerHTML = symbol('again');
+      $('#hear').setAttribute('aria-label', 'Watch the kites again');
+      return;
+    }
+    const reveal = show && this.target;
+    $('#bubble-letter').innerHTML = reveal ? letterArt(this.target) : symbol(soundOn ? 'voice' : 'silent');
+    const label = soundOn ? 'Hear it again' : 'Turn on sound and listen';
+    $('#hear').setAttribute('aria-label', reveal ? `${label}. ${this.target.name}` : label);
   }
 
   progress(done, total) {
@@ -49,17 +74,24 @@ class Run {
 
   // Shows the letter's friend with its picture and word, then moves on.
   async reveal(item) {
-    const card = make(`<div class="reveal" role="status">
+    const card = make(`<button type="button" class="reveal" aria-label="${item.name}, ${item.english}. Continue">
       ${friend(item, 'dancing')}
-      <div class="reveal-word"><span class="reveal-picture">${item.emoji}</span><b lang="ar" dir="rtl">${item.word}</b><span>${item.english}</span></div>
-    </div>`);
+      <div class="reveal-word">${picture(item.index)}<b lang="ar" dir="rtl">${item.word}</b><span>${item.english}</span></div>
+      <span class="reveal-next">${symbol('forward')}</span>
+    </button>`);
     $('#play').append(card);
+    this.arena.inert = true;
     this.cleanups.push(() => card.remove());
+    $('#hint').hidden = true;
     hostMood('happy');
     sfx.chime();
-    await this.wait(250);
-    await this.hold(say(letterClip(item), wordClip(item)));
-    await this.wait(450);
+    // The child can linger for the whole word, or tap to keep playing.
+    const proceed = new Promise((resolve) => { card.onclick = resolve; });
+    card.focus({ preventScroll: true });
+    await this.hold(Promise.race([proceed, Promise.all([say(letterClip(item), wordClip(item)), pause(1280)])]));
+    hush();
+    this.arena.inert = false;
+    $('#hint').hidden = false;
     card.remove();
   }
 }
@@ -73,7 +105,7 @@ function hostMood(mood) {
 
 // This land's letters first, plus a few shaky ones from earlier lands.
 function pickTargets(run, count) {
-  const earlier = metLetters().filter((item) => !run.letters.includes(item));
+  const earlier = run.practice ? [] : metLetters().filter((item) => !run.letters.includes(item));
   const shaky = shuffle(earlier).sort((a, b) => skillOf(a) - skillOf(b));
   const review = shaky.slice(0, Math.floor(count / 3));
   const own = [];
@@ -87,20 +119,20 @@ function pickTargets(run, count) {
   return queue;
 }
 
-function pickOptions(run, target, count, pictures = false) {
+function pickOptions(run, target, count) {
   const alike = SOUND_ALIKES.filter((group) => group.includes(target.id)).flat();
-  const known = new Set([...run.letters, ...metLetters()]);
-  const fits = (item) => item !== target && !(pictures && item.emoji === target.emoji);
+  const known = new Set(run.practice ? run.letters : [...run.letters, ...metLetters()]);
+  const fits = (item) => item !== target;
   const easy = (item) => skillOf(target) >= 3 || !alike.includes(item.id);
   const pool = shuffle(LETTERS.filter(fits));
   const ranked = [
-    ...pool.filter((item) => known.has(item) && easy(item)),
+    ...pool.filter((item) => known.has(item) && (run.practice || easy(item))),
     ...pool.filter((item) => !known.has(item) && easy(item)),
-    ...pool.filter((item) => !easy(item))
+    ...pool.filter((item) => !easy(item) && !(run.practice && known.has(item)))
   ];
   const options = [target];
   ranked.forEach((item) => {
-    if (options.length < count && !(pictures && options.some((other) => other.emoji === item.emoji))) options.push(item);
+    if (options.length < count) options.push(item);
   });
   return shuffle(options);
 }
@@ -122,184 +154,131 @@ const burstOn = (element) => {
   burst(box.left + box.width / 2, box.top + box.height / 2);
 };
 
-/* ---------- Egg surprise: meet four new letters ---------- */
+/* ---------- Egg surprise. Choose any egg, meet its friend, collect them all. ---------- */
 
 async function hatchGame(run) {
   run.arena.classList.add('hatch');
-  const shelf = make('<div class="shelf"></div>');
-  const nest = make('<div class="nest"></div>');
-  run.arena.append(nest, shelf);
-  for (const [i, item] of run.letters.entries()) {
-    run.progress(i, run.letters.length);
-    const button = make(`<button class="big-egg" type="button" aria-label="Tap the egg">${egg(item)}</button>`);
-    nest.replaceChildren(button);
-    $('#bubble-text').textContent = 'Tap, tap, tap the egg!';
-    run.target = null;
-    run.showTarget(false);
-    run.again = () => say(spoken('Tap, tap, tap the egg!'));
-    if (i === 0) run.again();
-    await run.hold(new Promise((resolve) => {
-      let taps = 0;
-      button.addEventListener('click', () => {
-        taps += 1;
-        sfx.crack();
-        button.classList.remove('knock');
-        void button.offsetWidth;
-        button.classList.add('knock');
-        if (taps < 3) button.innerHTML = egg(item, taps);
-        if (taps === 3) { button.innerHTML = egg(item, 3); resolve(); }
+  const nest = make('<div class="nest" dir="rtl"></div>');
+  run.arena.append(nest);
+  const eggs = run.letters.map((item, i) => {
+    const button = make(`<button class="big-egg" type="button" data-id="${item.id}" aria-label="Open egg ${i + 1}">${egg(item)}</button>`);
+    nest.append(button);
+    return button;
+  });
+  for (let i = 0; i < eggs.length; i += 1) {
+    run.progress(i, eggs.length);
+    run.ask(i ? 'Pick another egg!' : 'Tap an egg to wake a friend!', null, { intro: !i });
+    const available = eggs.filter((button) => !button.classList.contains('awake'));
+    run.hint = () => { available[0].classList.add('hint'); };
+    const chosen = await run.hold(new Promise((resolve) => {
+      available.forEach((button) => {
+        button.onclick = () => {
+          nest.inert = true;
+          button.innerHTML = egg(letterById(button.dataset.id), true);
+          button.classList.add('knock');
+          sfx.crack();
+          resolve(button);
+        };
       });
     }));
-    await run.wait(260);
+    const item = letterById(chosen.dataset.id);
+    await run.wait(200);
     sfx.hatch();
-    burstOn(button);
+    burstOn(chosen);
     hostMood('happy');
-    const born = make(`<button class="big-egg newborn" type="button" aria-label="${item.name}">${friend(item)}<span class="newborn-word"><span>${item.emoji}</span><b lang="ar" dir="rtl">${item.word}</b></span></button>`);
-    nest.replaceChildren(born);
+    const born = make(`<button class="newborn" type="button" aria-label="Say hello to ${item.name}">
+      <span class="new-friend">${friend(item, 'dancing')}<strong class="outlined">${item.name}</strong></span>
+      <span class="newborn-word">${picture(item.index)}<b lang="ar" dir="rtl">${item.word}</b><span>${item.english}</span></span>
+    </button>`);
+    nest.hidden = true;
+    run.arena.append(born);
     $('#bubble-text').textContent = `It’s ${item.name}! Tap to say hello.`;
+    run.target = item;
+    run.showTarget(true);
+    run.hint = () => { born.classList.add('hint'); };
     run.again = () => say(letterClip(item), wordClip(item));
-    let ready = false;
-    const greeted = new Promise((resolve) => { born.addEventListener('click', () => { sfx.tap(); if (ready) resolve(); }); });
-    await run.hold(say(letterClip(item), 250, letterClip(item), wordClip(item)));
-    ready = true;
-    born.classList.add('ready');
+    run.again();
     born.focus({ preventScroll: true });
-    await run.hold(greeted);
-    say(letterClip(item));
-    born.classList.add('leaving');
-    await run.wait(330);
-    const small = make(`<button type="button" aria-label="${item.name}">${friend(item)}</button>`);
-    small.addEventListener('click', () => say(letterClip(item)));
-    shelf.append(small);
-    nest.replaceChildren();
-    await run.wait(350);
+    // Listen immediately. An early greeting counts, even on a slow connection.
+    await run.hold(new Promise((resolve) => { born.onclick = resolve; }));
+    sfx.pop();
+    burstOn(born);
+    born.remove();
+    chosen.className = 'big-egg awake';
+    chosen.innerHTML = friend(item);
+    chosen.setAttribute('aria-label', `${item.name}, ${item.english}`);
+    chosen.onclick = () => { burstOn(chosen); say(letterClip(item), wordClip(item)); };
+    nest.hidden = false;
+    nest.inert = false;
+    nest.querySelector('.hint')?.classList.remove('hint');
+    nest.querySelector('button:not(.awake)')?.focus({ preventScroll: true });
   }
-  run.progress(run.letters.length, run.letters.length);
+  run.progress(eggs.length, eggs.length);
+  run.hint = () => {};
+  await run.wait(430);
 }
 
-/* ---------- Bubble pop ---------- */
+/* ---------- Bubble pop. Two matches are always within reach. ---------- */
 
 async function popGame(run) {
-  const NEED = 4;
-  const targets = pickTargets(run, 3);
   run.arena.classList.add('sea');
-  const still = calm();
-  let bubbles = [];
-  let target = null;
-  let options = [];
-  let hits = 0;
-  let missed = false;
-  let sinceSpawn = 9;
-  let lastLane = -1;
-  let onHit = () => {};
-  let playing = false;
-
-  const spawn = (item) => {
-    const width = run.arena.clientWidth;
-    const height = run.arena.clientHeight;
-    const size = Math.max(74, Math.min(150, width / 4, height / 3));
-    const lanes = Math.max(3, Math.floor(width / (size * 1.12)));
-    const rows = Math.max(2, Math.floor(height / (size * 1.1)));
-    let lane = 0;
-    let row = 0;
-    if (still) {
-      const free = shuffle(Array.from({ length: lanes * rows }, (_, i) => i)).find((slot) => !bubbles.some((bubble) => bubble.slot === slot));
-      if (free === undefined) return;
-      lane = free % lanes;
-      row = Math.floor(free / lanes);
-    } else {
-      // Only lanes whose last bubble has floated clear, so bubbles never overlap.
-      const start = height + $('.host').offsetHeight;
-      const clear = Array.from({ length: lanes }, (_, i) => i).filter((i) => i !== lastLane && !bubbles.some((bubble) => bubble.slot === i && bubble.y > start - size * 1.6));
-      if (!clear.length) return;
-      lane = pickOne(clear);
-      lastLane = lane;
-    }
-    const laneWidth = width / lanes;
-    const element = make(`<button class="bubble" type="button" aria-label="${item.name}" style="width:${size}px;height:${size}px;--tint:${COATS[Math.floor(Math.random() * 7)][0]}">${letterArt(item)}</button>`);
-    const bubble = {
-      element, item, size, slot: row * lanes + lane,
-      x: laneWidth * lane + (laneWidth - size) / 2,
-      y: still ? row * (height / rows) : height + $('.host').offsetHeight,
-      speed: height / (6.5 + Math.random() * 2),
-      phase: Math.random() * 6
-    };
-    element.style.transform = `translate(${bubble.x}px, ${bubble.y}px)`;
-    element.addEventListener('click', () => tap(bubble));
-    run.arena.append(element);
-    bubbles.push(bubble);
-  };
-
-  const remove = (bubble) => {
-    bubbles = bubbles.filter((other) => other !== bubble);
-    bubble.element.remove();
-  };
-
-  const tap = (bubble) => {
-    if (!playing || !bubbles.includes(bubble)) return;
-    if (bubble.item !== target) {
-      missed = true;
-      run.misses += 1;
-      sfx.boing();
-      hostMood('oops');
-      bubble.element.classList.add('nope');
-      window.setTimeout(() => bubble.element.classList.remove('nope'), 500);
-      if (run.misses > 1) run.showTarget(true);
-      say(letterClip(bubble.item), 150, letterClip(target));
-      return;
-    }
-    sfx.pop();
-    burstOn(bubble.element);
-    remove(bubble);
-    hits += 1;
-    onHit();
-  };
-
-  let before = performance.now();
-  let frame = 0;
-  const tick = (now) => {
-    const step = Math.min(.05, (now - before) / 1000);
-    before = now;
-    if (playing) {
-      sinceSpawn += step;
-      const targetsUp = bubbles.filter((bubble) => bubble.item === target).length;
-      const room = Math.max(5, Math.floor(run.arena.clientWidth / 130) + 2);
-      if (sinceSpawn > .75 && bubbles.length < room) {
-        sinceSpawn = 0;
-        spawn(targetsUp < 1 || Math.random() < .35 ? target : pickOne(options));
-      }
-    }
-    if (!still) {
-      bubbles.forEach((bubble) => {
-        bubble.y -= bubble.speed * step;
-        bubble.phase += step * 1.8;
-        bubble.element.style.transform = `translate(${bubble.x + Math.sin(bubble.phase) * 9}px, ${bubble.y}px)`;
-        if (bubble.y < -bubble.size - 90) remove(bubble);
-      });
-    }
-    frame = requestAnimationFrame(tick);
-  };
-  frame = requestAnimationFrame(tick);
-  run.cleanups.push(() => cancelAnimationFrame(frame));
-
+  const targets = shuffle(run.letters);
+  const field = make('<div class="bubble-field"></div>');
+  run.arena.append(field);
   for (const [i, item] of targets.entries()) {
-    target = item;
-    options = pickOptions(run, item, 4);
-    hits = 0;
-    missed = false;
-    run.misses = 0;
-    run.progress(i * NEED, targets.length * NEED);
-    playing = true;
-    run.ask('Pop the bubbles with this sound!', item, { intro: i === 0 });
+    const options = pickOptions(run, item, 4);
+    const extra = pickOne(options.filter((other) => other !== item));
+    let hits = 0;
+    let missed = false;
+    const progress = () => run.progress(i * 2 + hits, targets.length * 2);
+    progress();
+    field.replaceChildren();
+    const bubbles = shuffle([...options, item, extra]).map((option, n) => {
+      const tint = COATS[(n + i) % COATS.length][0];
+      const button = make(`<button type="button" class="bubble" style="--tint:${tint};--i:${n}" aria-label="${option.name}" data-id="${option.id}">
+        <span>${letterArt(option)}</span></button>`);
+      field.append(button);
+      return button;
+    });
+    run.ask('Pop both matching bubbles!', item, { intro: !i });
+    const matches = (b) => b.dataset.id === item.id;
+    run.hint = () => {
+      missed = true;
+      run.showTarget(true);
+      bubbles.filter((b) => matches(b) && !b.disabled).forEach((b) => b.classList.add('hint'));
+      $('#bubble-text').textContent = `Find ${item.name}.`;
+    };
     await run.hold(new Promise((resolve) => {
-      onHit = () => {
-        run.progress(i * NEED + hits, targets.length * NEED);
-        if (hits >= NEED) resolve(); else say(letterClip(target));
+      field.onclick = (event) => {
+        const button = event.target.closest('button');
+        if (!button || button.disabled || hits === 2) return;
+        if (!matches(button)) {
+          sfx.boing();
+          hostMood('oops');
+          button.disabled = true;
+          button.classList.add('nope');
+          say(letterClip(letterById(button.dataset.id)), 140, letterClip(item));
+          if (missed) run.hint();
+          else run.showTarget(true);
+          missed = true;
+          return;
+        }
+        button.disabled = true;
+        button.className = 'bubble popped';
+        sfx.pop();
+        burstOn(button);
+        hits += 1;
+        progress();
+        if (hits === 2) resolve();
+        else {
+          say(letterClip(item));
+          $('#bubble-text').textContent = `One more ${item.name}!`;
+        }
       };
     }));
-    playing = false;
+    field.onclick = null;
     recordAnswer(item, !missed);
-    [...bubbles].forEach((bubble) => { burstOn(bubble.element); remove(bubble); });
+    await run.wait(180);
     await run.reveal(item);
   }
 }
@@ -328,11 +307,13 @@ function paintLetter(run, item, turn) {
     const finger = $('.finger', box);
     const view = canvas.getContext('2d');
     const layer = () => document.createElement('canvas');
-    let mask = layer();
-    let paint = layer();
-    let wet = layer();
-    let size = 0;
-    let scale = 1;
+    const mask = layer();
+    const paint = layer();
+    const wet = layer();
+    // Keep the drawing and the hit map in the same coordinates even when
+    // the device turns or its address bar moves. CSS sizes the square.
+    const size = 512;
+    const scale = 2;
     let reach = 20;
     let cells = [];
     let parts = 0;
@@ -344,10 +325,6 @@ function paintLetter(run, item, turn) {
     const fingers = new Map(); // Where each finger last was, so a resting palm never stops the painting finger.
 
     const setUp = () => {
-      const width = canvas.clientWidth;
-      if (!width || width === size || finished) return;
-      size = width;
-      scale = Math.min(2, window.devicePixelRatio || 1);
       [canvas, mask, paint, wet].forEach((sheet) => { sheet.width = size * scale; sheet.height = size * scale; });
       const ink = mask.getContext('2d');
       ink.scale(scale, scale);
@@ -415,7 +392,7 @@ function paintLetter(run, item, turn) {
         window.requestAnimationFrame(() => {
           const area = fresh;
           fresh = null;
-          if (finished) return;
+          if (finished || !run.alive) return;
           draw(area);
           if (Math.random() < .3) sfx.sand();
         });
@@ -434,7 +411,6 @@ function paintLetter(run, item, turn) {
       if (finished) return;
       finished = true;
       window.clearInterval(nudge);
-      window.removeEventListener('resize', setUp);
       finger.hidden = true;
       const brush = paint.getContext('2d');
       const rainbow = brush.createLinearGradient(size * .85, 0, size * .15, 0);
@@ -492,9 +468,8 @@ function paintLetter(run, item, turn) {
     $('.magic', box).addEventListener('click', () => { sfx.tap(); finish(); });
 
     // After a quiet moment, a finger points at a part that still needs paint.
-    const nudge = window.setInterval(() => {
-      idle += 1;
-      if (idle < 2 || fingers.size || finished || !cells.length) return;
+    run.hint = () => {
+      if (fingers.size || finished || !cells.length) return;
       const order = Array.from({ length: parts }, (_, part) => part).sort((a, b) => share(a) - share(b));
       const left = cells.filter((cell) => cell.part === order[0] && !cell.done);
       const spot = left[Math.floor(left.length / 2)];
@@ -502,10 +477,13 @@ function paintLetter(run, item, turn) {
       finger.hidden = false;
       finger.style.left = `${spot.x / size * 100}%`;
       finger.style.top = `${spot.y / size * 100}%`;
+    };
+    const nudge = window.setInterval(() => {
+      idle += 1;
+      if (idle >= 2) run.hint();
     }, 1000);
     finger.hidden = true;
-    window.addEventListener('resize', setUp);
-    run.cleanups.push(() => { window.clearInterval(nudge); window.removeEventListener('resize', setUp); });
+    run.cleanups.push(() => window.clearInterval(nudge));
     setUp();
   });
 }
@@ -527,19 +505,19 @@ async function feedGame(run) {
     run.progress(i, targets.length);
     let misses = 0;
     tray.innerHTML = '';
-    const text = pictures ? 'Which picture starts with this sound?' : 'Yum! Feed me this letter!';
+    const text = pictures ? 'Which Arabic word starts with this letter?' : 'Tap or drag the right cookie!';
     const served = new Promise((resolve) => {
       let eating = false;
-      pickOptions(run, item, i < 2 ? 3 : 4, pictures).forEach((option) => {
-        const cookie = make(`<button class="cookie${pictures ? ' picture' : ''}" type="button" data-id="${option.id}" aria-label="${pictures ? option.english : option.name}">${pictures ? `<span>${option.emoji}</span>` : letterArt(option, '#5b3416')}</button>`);
+      pickOptions(run, item, i < 2 ? 3 : 4).forEach((option) => {
+        const cookie = make(`<button class="cookie${pictures ? ' picture' : ''}" type="button" data-id="${option.id}" aria-label="${pictures ? option.english : option.name}">${pictures ? picture(option.index) : picture(31) + letterArt(option, '#542c0d')}</button>`);
         const offer = async () => {
           if (eating || cookie.disabled) return;
           eating = true;
           const mouth = eater.getBoundingClientRect();
           const rest = cookie.getBoundingClientRect();
-          const moved = new DOMMatrix(getComputedStyle(cookie).transform);
-          const goX = mouth.left + mouth.width * .24 - rest.left - rest.width / 2 + moved.e;
-          const goY = mouth.top + mouth.height * .48 - rest.top - rest.height / 2 + moved.f;
+          const moved = new DOMMatrix(getComputedStyle(cookie).transform === 'none' ? undefined : getComputedStyle(cookie).transform);
+          const goX = mouth.left + mouth.width * .4 - rest.left - rest.width / 2 + moved.e;
+          const goY = mouth.top + mouth.height * .36 - rest.top - rest.height / 2 + moved.f;
           body.classList.add('open');
           cookie.classList.add('flying');
           cookie.style.transform = `translate(${goX}px, ${goY}px) scale(.45)`;
@@ -549,7 +527,7 @@ async function feedGame(run) {
             sfx.munch();
             body.classList.remove('open');
             body.classList.add('chew');
-            burst(mouth.left + mouth.width * .24, mouth.top + mouth.height * .5, ['#c98a4b', '#e8b877', '#8a5a2c']);
+            burst(mouth.left + mouth.width * .4, mouth.top + mouth.height * .36, ['#c98a4b', '#e8b877', '#8a5a2c']);
             await run.wait(620);
             body.classList.remove('chew');
             recordAnswer(item, misses === 0);
@@ -566,24 +544,24 @@ async function feedGame(run) {
           body.classList.remove('yuck');
           cookie.classList.remove('flying');
           cookie.disabled = true;
-          if (misses > 1) { tray.querySelector(`[data-id="${item.id}"]`).classList.add('hint'); run.showTarget(true); }
+          if (misses > 1) run.hint(); else run.showTarget(true);
           eating = false;
         };
         let start = null;
         cookie.addEventListener('pointerdown', (event) => {
-          if (eating || cookie.disabled) return;
+          if (eating || cookie.disabled || start || !event.isPrimary) return;
           cookie.setPointerCapture(event.pointerId);
-          start = { x: event.clientX, y: event.clientY, far: false };
+          start = { x: event.clientX, y: event.clientY, far: false, id: event.pointerId };
         });
         cookie.addEventListener('pointermove', (event) => {
-          if (!start) return;
+          if (!start || start.id !== event.pointerId) return;
           const dx = event.clientX - start.x;
           const dy = event.clientY - start.y;
           if (Math.hypot(dx, dy) > 10) start.far = true;
           if (start.far) { cookie.classList.add('held'); cookie.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`; body.classList.add('open'); }
         });
         const drop = (event) => {
-          if (!start) return;
+          if (!start || start.id !== event.pointerId) return;
           const { far } = start;
           start = null;
           cookie.classList.remove('held');
@@ -596,12 +574,19 @@ async function feedGame(run) {
         };
         cookie.addEventListener('pointerup', drop);
         cookie.addEventListener('pointercancel', drop);
+        cookie.addEventListener('lostpointercapture', drop);
         // Keyboards and switch devices send a click with no pointer.
         cookie.addEventListener('click', (event) => { if (event.detail === 0) offer(); });
         tray.append(cookie);
       });
     });
     run.ask(text, item, { intro: i === 0 || i === 2 });
+    run.hint = () => {
+      misses += 1;
+      run.showTarget(true);
+      tray.querySelector(`[data-id="${item.id}"]`).classList.add('hint');
+      $('#bubble-text').textContent = pictures ? `${item.word} — ${item.english}.` : `Feed me ${item.name}!`;
+    };
     await run.hold(served);
     await run.reveal(item);
   }
@@ -613,19 +598,33 @@ async function feedGame(run) {
 async function memoryGame(run) {
   const chosen = [];
   [...shuffle(run.letters), ...shuffle(metLetters()), ...shuffle(LETTERS)].forEach((item) => {
-    if (chosen.length < 4 && !chosen.some((other) => other.emoji === item.emoji)) chosen.push(item);
+    if (chosen.length < 4 && !chosen.includes(item)) chosen.push(item);
   });
   run.arena.classList.add('memory');
+  const grid = make('<div class="card-grid"></div>');
+  run.arena.append(grid);
   run.target = null;
   run.progress(0, chosen.length);
   const text = 'Match each letter to its picture!';
+  run.hint = () => {
+    if (busy || found === chosen.length) return;
+    const item = (open[0] || cards.find((c) => !c.matched)).item;
+    run.target = item;
+    run.showTarget(true);
+    $('#bubble-text').textContent = `${item.name} goes with ${item.english}.`;
+    cards.forEach((card) => {
+      card.element.classList.toggle('hint', card.item === item);
+      if (card.item === item) card.helped = true;
+    });
+    say(letterClip(item), wordClip(item));
+  };
   const cards = shuffle(chosen.flatMap((item) => [{ item, side: 'letter' }, { item, side: 'picture' }]));
   let open = [];
   let found = 0;
   let busy = false;
   const won = new Promise((resolve) => {
     cards.forEach((card, i) => {
-      card.element = make(`<button class="card" type="button" aria-label="Card ${i + 1}"><span class="card-inner"><span class="card-back" aria-hidden="true">🐾</span><span class="card-face">${card.side === 'letter' ? letterArt(card.item) : `<span>${card.item.emoji}</span>`}</span></span></button>`);
+      card.element = make(`<button class="card" type="button" aria-label="Card ${i + 1}"><span class="card-inner"><span class="card-back" aria-hidden="true">${art('star')}</span><span class="card-face">${card.side === 'letter' ? letterArt(card.item) : picture(card.item.index)}</span></span></button>`);
       card.element.addEventListener('click', async () => {
         if (busy || open.includes(card) || card.matched) return;
         open.push(card);
@@ -633,15 +632,23 @@ async function memoryGame(run) {
         card.element.classList.add('up');
         card.element.setAttribute('aria-label', card.side === 'letter' ? card.item.name : card.item.english);
         const clip = card.side === 'letter' ? letterClip(card.item) : wordClip(card.item);
-        if (open.length < 2) { say(clip); return; }
+        if (open.length < 2) {
+          $('#bubble-text').textContent = card.side === 'letter' ? `Find the picture for ${card.item.name}.` : `Find the first letter of ${card.item.word}.`;
+          say(clip);
+          return;
+        }
         busy = true;
         const [first, second] = open;
-        await run.hold(Promise.race([say(clip), pause(1600)]));
+        await run.hold(Promise.all([Promise.race([say(clip), pause(1150)]), pause(390)]));
+        run.target = null;
+        run.showTarget(false);
+        cards.forEach((one) => one.element.classList.remove('hint'));
+        $('#bubble-text').textContent = text;
         if (first.item === second.item) {
           found += 1;
-          [first, second].forEach((one) => { one.matched = true; one.element.classList.add('matched'); burstOn(one.element); });
+          [first, second].forEach((one) => { one.matched = true; one.element.disabled = true; one.element.classList.add('matched'); burstOn(one.element); });
           run.progress(found, chosen.length);
-          recordAnswer(card.item, true);
+          recordAnswer(card.item, !first.helped && !second.helped);
           hostMood('happy');
           sfx.chime();
           // Quick children can turn the next card while the word is still playing.
@@ -655,7 +662,7 @@ async function memoryGame(run) {
         open = [];
         busy = false;
       });
-      run.arena.append(card.element);
+      grid.append(card.element);
     });
   });
   run.ask(text, null, { intro: true });
@@ -668,11 +675,11 @@ async function peekGame(run) {
   const targets = pickTargets(run, 6);
   run.arena.classList.add('peek');
   const pots = Array.from({ length: 6 }, (_, i) => {
-    const element = make(`<button class="pot" type="button" aria-label="Empty pot"><span class="pot-friend"></span><svg viewBox="0 0 200 150" aria-hidden="true"><path d="M34 14H166L158 38Q196 70 178 112Q166 146 100 146Q34 146 22 112Q4 70 42 38Z" fill="${['#d9734f', '#3f9d9b', '#c98a2f'][i % 3]}"/><rect x="26" y="6" width="148" height="22" rx="11" fill="${['#b95636', '#2c7d7b', '#a66e1c'][i % 3]}"/><path d="M34 84l16-14 16 14 16-14 16 14 16-14 16 14 16-14 16 14" stroke="#fff" stroke-width="7" fill="none" opacity=".65" stroke-linejoin="round"/></svg></button>`);
+    const element = make(`<button class="pot" type="button" aria-label="Empty pot" style="--hue:${[0,155,320][i%3]}deg"><span class="pot-friend"></span>${picture(29)}</button>`);
     run.arena.append(element);
     return { element, item: null };
   });
-  const duck = (pot) => { pot.item = null; pot.element.classList.remove('up', 'nope'); pot.element.setAttribute('aria-label', 'Empty pot'); };
+  const duck = (pot) => { pot.item = null; pot.element.classList.remove('up', 'nope', 'hint'); pot.element.setAttribute('aria-label', 'Empty pot'); };
 
   for (const [i, item] of targets.entries()) {
     run.progress(i, targets.length);
@@ -688,14 +695,21 @@ async function peekGame(run) {
         sfx.boing();
         hostMood('oops');
         pot.element.classList.add('nope');
-        if (misses > 1) run.showTarget(true);
+        if (misses > 1) run.hint(); else run.showTarget(true);
         say(letterClip(pot.item), 150, letterClip(item));
         const shown = pot.item;
         window.setTimeout(() => { if (pot.item === shown && !caught) duck(pot); }, 600);
       };
     });
     const catching = new Promise((resolve) => { onCatch = resolve; });
-    run.ask('Who is making this sound? Tap them!', item, { intro: i === 0 });
+    run.ask('Find the matching letter!', item, { intro: i === 0 });
+    let helped = false;
+    run.hint = () => {
+      helped = true;
+      run.showTarget(true);
+      $('#bubble-text').textContent = `Look for ${item.name}!`;
+      pots.find((spot) => spot.item === item)?.element.classList.add('hint');
+    };
     let pot = null;
     for (let wave = 0; !pot; wave += 1) {
       if (wave) say(letterClip(item));
@@ -705,12 +719,13 @@ async function peekGame(run) {
         $('.pot-friend', spot.element).innerHTML = friend(options[n]);
         spot.element.setAttribute('aria-label', options[n].name);
         spot.element.classList.add('up');
+        if (helped && spot.item === item) spot.element.classList.add('hint');
       });
       // They stay up a little longer each time, so nobody is left behind.
-      pot = await run.hold(Promise.race([catching, pause(4200 + wave * 1500)]));
+      pot = await run.hold(calm() || helped || wave >= 2 ? catching : Promise.race([catching, pause(5000 + wave * 1800)]));
       if (!pot) { pots.forEach(duck); pot = await run.hold(Promise.race([catching, pause(650)])); }
     }
-    recordAnswer(item, misses === 0);
+    recordAnswer(item, !helped && misses === 0);
     burstOn(pot.element);
     pot.element.classList.add('caught');
     await run.reveal(item);
@@ -747,10 +762,16 @@ async function caravanGame(run) {
     const recite = () => line.flatMap((letter, n) => [bounce(wagons[n]), ...(letter === item && wagons[n].classList.contains('gap') ? [sfx.step, 420] : [letterClip(letter)])]);
     $('#bubble-text').textContent = 'Who is missing from the train?';
     run.target = item;
-    run.showTarget(false);
+    run.showTarget(!soundOn);
     run.again = () => say(...recite());
     const others = shuffle(LETTERS.filter((option) => !line.includes(option) && !SOUND_ALIKES.some((group) => group.includes(option.id) && group.includes(item.id)))).slice(0, 2);
     let misses = 0;
+    run.hint = () => {
+      misses += 1;
+      run.showTarget(true);
+      tray.querySelector(`[data-id="${item.id}"]`)?.classList.add('hint');
+      $('#bubble-text').textContent = `${item.name} goes in the gap.`;
+    };
     const filled = new Promise((resolve) => {
       shuffle([item, ...others]).forEach((option) => {
         const choice = make(`<button class="cookie ticket" type="button" data-id="${option.id}" aria-label="${option.name}">${letterArt(option)}</button>`);
@@ -761,14 +782,14 @@ async function caravanGame(run) {
           hostMood('oops');
           choice.disabled = true;
           say(letterClip(option), 200, ...recite());
-          if (misses > 1 || tray.querySelectorAll(':enabled').length === 1) tray.querySelector(`[data-id="${item.id}"]`).classList.add('hint');
+          if (misses > 1) run.hint();
         });
         tray.append(choice);
       });
     });
     run.hold(say(...(i === 0 ? [spoken('Who is missing from the train?')] : []), ...recite()));
     const choice = await run.hold(filled);
-    tray.style.pointerEvents = 'none';
+    tray.inert = true;
     choice.style.visibility = 'hidden';
     recordAnswer(item, misses === 0);
     const home = wagons[line.indexOf(item)];
@@ -782,51 +803,9 @@ async function caravanGame(run) {
     await run.hold(say(...recite()));
     track.classList.add('leaving');
     sfx.whoosh();
-    await run.wait(900);
+    await run.wait(calm() ? 150 : 800);
   }
   run.progress(ROUNDS, ROUNDS);
 }
 
-/* ---------- Kite chase: choose the letter that rides the right breeze ---------- */
-
-async function kiteGame(run) {
-  const targets = pickTargets(run, 5);
-  run.arena.classList.add('kite-game');
-  for (const [i, item] of targets.entries()) {
-    run.progress(i, targets.length);
-    const options = pickOptions(run, item, 4);
-    const field = make('<div class="kite-field"></div>');
-    run.arena.replaceChildren(field);
-    let misses = 0;
-    let caught = null;
-    options.forEach((option, n) => {
-      const choice = make(`<button class="kite-choice" type="button" data-id="${option.id}" aria-label="${option.name}" style="--kite-delay:${n * -0.32}s"><span class="kite-shape" aria-hidden="true"></span>${letterArt(option)}</button>`);
-      choice.addEventListener('click', () => {
-        if (caught || choice.disabled) return;
-        if (option === item) { caught = choice; return; }
-        misses += 1;
-        choice.disabled = true;
-        choice.classList.add('missed');
-        hostMood('oops');
-        sfx.boing();
-        say(letterClip(option), 130, letterClip(item));
-        if (misses > 1 || field.querySelectorAll(':enabled').length === 1) field.querySelector(`[data-id="${item.id}"]`).classList.add('hint');
-      });
-      field.append(choice);
-    });
-    run.ask('Catch the kite with this sound!', item, { intro: i === 0 });
-    await run.hold(new Promise((resolve) => {
-      const wait = window.setInterval(() => { if (caught) { window.clearInterval(wait); resolve(); } }, 40);
-      run.cleanups.push(() => window.clearInterval(wait));
-    }));
-    caught.classList.add('caught');
-    recordAnswer(item, misses === 0);
-    burstOn(caught);
-    sfx.whoosh();
-    await run.wait(360);
-    await run.reveal(item);
-  }
-  run.progress(targets.length, targets.length);
-}
-
-const PLAY = { hatch: hatchGame, pop: popGame, trace: traceGame, feed: feedGame, memory: memoryGame, peek: peekGame, caravan: caravanGame, kite: kiteGame };
+const PLAY = { hatch: hatchGame, pop: popGame, trace: traceGame, feed: feedGame, memory: memoryGame, peek: peekGame, caravan: caravanGame };
