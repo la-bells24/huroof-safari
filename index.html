@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#b9ecf2" />
-  <meta name="description" content="Help Jamool the camel bring the Arabic letters home. An alphabet adventure for children ages 4–8." />
+  <meta name="description" content="Explore seven lands, learn 28 Arabic letters and help Jamool the camel bring his friends home." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Huroof" />
-  <title>Huroof Adventure | Arabic letters for kids</title>
+  <title>Huroof Safari | Arabic letters for kids</title>
   <link rel="apple-touch-icon" href="icon.png" />
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -20,7 +20,11 @@
   <!-- Browsers only allow sound after a tap, so everything starts from this screen. -->
   <main class="screen home" id="home">
     <div class="backdrop" id="home-scene"></div>
-    <h1><span lang="ar" dir="rtl">حروف</span> Huroof Adventure</h1>
+    <div class="home-hero">
+      <p class="home-kicker"><span aria-hidden="true">✦</span> An Arabic letter adventure <span aria-hidden="true">✦</span></p>
+      <img class="title-art" src="assets/huroof-logo.webp" alt="Huroof Safari" />
+      <p class="home-subtitle">Bring 28 letter friends home with Jamool.</p>
+    </div>
     <div class="home-cast">
       <button class="home-camel" id="home-camel" type="button" aria-label="Jamool the camel"></button>
       <div class="home-friends" id="home-friends"></div>
@@ -37,13 +41,19 @@
     <div class="world" id="world" dir="rtl"></div>
     <nav class="map-bar" aria-label="Places">
       <button class="round-button" id="open-friends" type="button" aria-label="My letter friends"></button>
+      <button class="round-button" id="open-story" type="button" aria-label="Story chapters">📖</button>
       <button class="round-button" id="open-games" type="button" aria-label="All games"><span aria-hidden="true">🎮</span></button>
       <button class="round-button" id="open-closet" type="button" aria-label="Dress up Jamool"><span aria-hidden="true">👒</span></button>
       <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
       <button class="grown-ups" id="open-grown-ups" type="button">Grown-ups</button>
     </nav>
     <button class="player-chip open-players map-player" type="button"></button>
-    <button class="go-button map-go" id="go" type="button"><span aria-hidden="true">▶</span> <span id="go-text">Go</span></button>
+    <aside class="quest-card" id="quest-card" aria-live="polite">
+      <span class="quest-kicker">JAMOOL'S QUEST</span>
+      <strong id="quest-progress">0 / 28 letter friends home</strong>
+      <small id="quest-next">Your first stop is waiting.</small>
+    </aside>
+    <button class="go-button map-go" id="go" type="button"><span aria-hidden="true">▶</span> <span id="go-text">Next stop</span></button>
   </main>
 
   <main class="screen play" id="play" hidden>
@@ -51,6 +61,7 @@
     <div class="backdrop" id="play-scene"></div>
     <header class="play-bar">
       <button class="round-button" id="leave" type="button" aria-label="Back to the map"><span aria-hidden="true">🗺️</span></button>
+      <div class="play-heading"><span id="play-land"></span><strong id="play-game"></strong></div>
       <div class="beads" id="beads" role="img" aria-label="Progress"></div>
       <button class="round-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
     </header>
@@ -63,6 +74,18 @@
       </button>
     </footer>
   </main>
+
+  <dialog class="sheet story-sheet" id="story-sheet" aria-labelledby="story-title">
+    <button class="round-button close story-close" type="button" aria-label="Close story">✕</button>
+    <div class="story-art"><img src="assets/oasis-title.webp" alt="Jamool and letter friends at an oasis" /></div>
+    <div class="story-copy">
+      <p class="chapter-label" id="chapter-label">Chapter 1 · The wind at Green Oasis</p>
+      <h2 id="story-title"></h2>
+      <p id="story-body"></p>
+      <p class="story-mission" id="story-mission"></p>
+      <div class="story-actions"><button class="soft-button" id="story-read" type="button">🔊 Read aloud</button><button class="go-button story-start" id="story-start" type="button">Start the search <span aria-hidden="true">→</span></button></div>
+    </div>
+  </dialog>
 
   <main class="screen prize" id="prize" hidden>
     <div class="backdrop" id="prize-scene"></div>

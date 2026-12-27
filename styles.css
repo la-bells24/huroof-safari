@@ -1,3 +1,5 @@
+@font-face { font-family: "Safari Fredoka"; src: url("assets/fonts/fredoka.woff2") format("woff2"); font-style: normal; font-weight: 400 700; font-display: swap; }
+
 :root {
   --ink: #2b2d5b;
   --cream: #fffaf0;
@@ -5,7 +7,7 @@
   --coral-dark: #b93d30;
   --yellow: #ffd84f;
   --bounce: cubic-bezier(.3, 1.6, .5, 1);
-  font-family: "Baloo Bhaijaan 2", "Noto Kufi Arabic", "Geeza Pro", system-ui, sans-serif;
+  font-family: "Safari Fredoka", "Baloo Bhaijaan 2", "Noto Kufi Arabic", "Geeza Pro", system-ui, sans-serif;
   color: var(--ink);
   background: #b9ecf2;
 }
@@ -73,10 +75,17 @@ svg { display: block; overflow: visible; }
 @keyframes twinkle { to { opacity: .35; } }
 
 /* ---------- Home ---------- */
-.home { align-items: center; justify-content: space-between; gap: 8px; text-align: center; }
+.home { align-items: center; justify-content: space-between; gap: 8px; text-align: center; background: #7bd8e5 url('assets/oasis-title.webp') center / cover no-repeat; }
+.home::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgba(25, 54, 92, .24), rgba(25, 54, 92, .02) 45%, rgba(255, 196, 107, .2)); }
+.home .backdrop { display: none; }
+.home-hero { display: flex; z-index: 1; flex-direction: column; align-items: center; gap: clamp(3px, .8vh, 12px); width: min(100%, 720px); margin-top: min(1.5vh, 18px); }
+.home-kicker { padding: 5px 18px; border: 2px solid rgba(255,255,255,.68); border-radius: 99px; color: #fff; background: rgba(35, 55, 91, .45); font-size: clamp(.8rem, 1.8vw, 1.1rem); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.title-art { width: min(90vw, 650px); max-height: 26vh; object-fit: contain; filter: drop-shadow(0 9px 0 rgba(35, 55, 91, .25)); }
+.home-subtitle { padding: 5px 18px; border-radius: 99px; color: #fff; background: rgba(35, 55, 91, .56); font-size: clamp(1rem, 2.8vw, 1.45rem); font-weight: 800; }
 .home h1 { margin-top: 1vh; font-size: clamp(2.1rem, min(7.4vw, 9vh), 5rem); font-weight: 800; line-height: 1.05; text-shadow: 0 3px 0 #fff; }
 .home h1 [lang] { display: block; color: var(--coral); font-size: 1.35em; }
 .home-cast { position: relative; display: flex; flex: 1; align-items: flex-end; justify-content: center; width: 100%; min-height: 0; }
+.home-cast { display: none; }
 .home-camel { height: min(100%, 52vh, 70vw); aspect-ratio: 320 / 354; }
 .home-camel svg { height: 100%; }
 .home-friends { position: absolute; inset: 0; pointer-events: none; }
@@ -89,7 +98,7 @@ svg { display: block; overflow: visible; }
 @keyframes bob { to { transform: translateY(-14px) rotate(4deg); } }
 .home-friends.blown span { animation: blown 1.7s ease-in calc(var(--i) * .12s) forwards; }
 @keyframes blown { 20% { transform: translate(-20px, 6px) rotate(-14deg); } 100% { transform: translate(115vw, -70vh) rotate(900deg) scale(.4); } }
-.story { display: grid; place-items: center; min-height: 3em; max-width: 24em; font-size: clamp(1.2rem, 3.4vw, 1.8rem); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.story { display: grid; place-items: center; min-height: 3em; max-width: 30em; padding-inline: 16px; color: var(--ink); font-size: clamp(1.1rem, 3.1vw, 1.65rem); font-weight: 700; line-height: 1.25; text-wrap: balance; }
 .story:not(:empty) { padding: 10px 28px; border-radius: 28px; background: var(--cream); }
 
 .home-start { display: flex; flex-direction: column; align-items: center; gap: 20px; }
@@ -151,10 +160,20 @@ svg { display: block; overflow: visible; }
 .map-bar button { pointer-events: auto; }
 .grown-ups { min-height: 44px; margin-left: auto; padding: 4px 16px; border-radius: 22px; background: rgba(255, 250, 240, .85); font-size: 1rem; font-weight: 700; }
 .map-go { position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; min-width: 210px; margin-left: -105px; }
+.quest-card { position: absolute; z-index: 3; right: max(14px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 1px; width: min(270px, 28vw); padding: 12px 16px; border: 3px solid rgba(255,255,255,.8); border-radius: 20px; color: var(--ink); background: rgba(255,250,240,.92); box-shadow: 0 6px 0 rgba(43,45,91,.16); }
+.quest-kicker { color: var(--coral-dark); font-size: .75rem; font-weight: 800; letter-spacing: .1em; }
+.quest-card strong { font-size: 1.15rem; line-height: 1.15; }
+.quest-card small { color: #5a5d80; font-size: .95rem; line-height: 1.15; }
 
 /* ---------- Play ---------- */
 .play { gap: 10px; }
+.play-scene { overflow: hidden; }
+.play-scene .land-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.play-scene .scenery { opacity: .08; }
 .play-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.play-heading { display: flex; flex: 0 1 300px; flex-direction: column; min-width: 0; padding: 4px 12px; border-radius: 18px; color: var(--ink); background: rgba(255,250,240,.87); line-height: 1.05; }
+.play-heading span { overflow: hidden; color: var(--coral-dark); font-size: .85rem; font-weight: 800; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.play-heading strong { overflow: hidden; font-size: 1.25rem; text-overflow: ellipsis; white-space: nowrap; }
 .beads { display: flex; flex: 0 1 560px; gap: 6px; padding: 9px; border-radius: 20px; background: rgba(255, 250, 240, .85); }
 .beads i { flex: 1; height: 16px; border-radius: 8px; background: rgba(43, 45, 91, .14); transition: background .3s; }
 .beads i.full { background: #5cc06a; }
@@ -269,6 +288,19 @@ svg { display: block; overflow: visible; }
 .tray.small { display: flex; justify-content: center; gap: 24px; }
 .ticket { border-radius: 30%; background: var(--cream); box-shadow: 0 7px 0 rgba(43, 45, 91, .2); }
 
+/* Kite chase */
+.kite-game { display: grid; place-items: center; }
+.kite-field { display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: clamp(18px, 5vw, 52px); width: min(100%, 680px); padding: 16px; }
+.kite-choice { position: relative; display: grid; place-items: center; min-height: clamp(150px, 24vh, 220px); border-radius: 28px; background: rgba(255,250,240,.78); box-shadow: 0 7px 0 rgba(43,45,91,.16); animation: kite-float 2.5s ease-in-out var(--kite-delay) infinite alternate; }
+.kite-choice::after { content: ""; position: absolute; right: 20%; bottom: -24px; width: 2px; height: 56px; background: rgba(43,45,91,.35); transform: rotate(14deg); }
+.kite-shape { position: absolute; top: 12px; left: 50%; width: 58px; height: 58px; border: 4px solid #fff; border-radius: 8px 8px 8px 0; background: linear-gradient(135deg, #ff6b5e 50%, #5cb8f5 50%); box-shadow: 0 5px 0 rgba(43,45,91,.14); rotate: 45deg; }
+.kite-choice svg { position: relative; z-index: 1; width: min(62%, 142px); margin-top: 34px; }
+.kite-choice:disabled { opacity: .38; animation: none; }
+.kite-choice.missed { animation: shake .4s; }
+.kite-choice.caught { animation: kite-away .45s ease-in forwards; }
+@keyframes kite-float { to { translate: 0 -14px; rotate: 2deg; } }
+@keyframes kite-away { to { translate: 70px -130px; scale: .2; opacity: 0; } }
+
 /* ---------- Prizes ---------- */
 .prize { align-items: center; justify-content: space-between; gap: 10px; text-align: center; }
 .prize h2 { margin-top: 1vh; padding: 4px 30px; border-radius: 32px; background: rgba(255, 250, 240, .92); font-size: clamp(1.7rem, 5.6vmin, 3.2rem); font-weight: 800; line-height: 1.3; }
@@ -289,6 +321,7 @@ svg { display: block; overflow: visible; }
 
 /* ---------- Sheets ---------- */
 .sheet { width: min(1040px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 22px; border: 0; border-radius: 36px; color: var(--ink); background: var(--cream); overflow: auto; }
+.sheet:not([open]) { display: none; }
 .sheet::backdrop { background: rgba(43, 45, 91, .55); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .sheet-head h2 { font-size: clamp(1.5rem, 4.4vmin, 2.3rem); font-weight: 800; line-height: 1.2; }
@@ -333,6 +366,21 @@ svg { display: block; overflow: visible; }
 .soft-button { display: inline-flex; align-items: center; min-height: 50px; padding: 4px 20px; border-radius: 25px; color: var(--ink); background: #d9f0ff; font-weight: 700; text-decoration: none; }
 .soft-button.danger { background: #ffd9d2; }
 
+/* ---------- Story chapters ---------- */
+.story-sheet { grid-template-columns: minmax(0, 1.06fr) minmax(280px, .94fr); gap: 22px; width: min(920px, calc(100vw - 24px)); padding: 16px; overflow: hidden; }
+.story-sheet[open] { display: grid; }
+.story-close { position: absolute; z-index: 2; top: 12px; right: 12px; background: rgba(255,255,255,.88); }
+.story-art { min-height: 270px; overflow: hidden; border-radius: 24px; background: #b9ecf2; }
+.story-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.story-copy { display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 12px 14px 12px 0; }
+.chapter-label { color: var(--coral-dark); font-size: .95rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.story-copy h2 { font-size: clamp(1.8rem, 4.6vmin, 2.8rem); line-height: 1.04; }
+.story-copy > p:not(.chapter-label):not(.story-mission) { color: #474b73; font-size: clamp(1.1rem, 2.3vmin, 1.35rem); line-height: 1.35; }
+.story-mission { padding: 12px 14px; border-radius: 16px; color: var(--ink); background: #fff0c4; font-size: 1.05rem; font-weight: 800; line-height: 1.25; }
+.story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; }
+.story-start { min-height: 56px; padding-inline: 24px; font-size: 1.25rem; animation: none; }
+.story-start:hover { scale: 1.03; }
+
 /* ---------- Bits ---------- */
 .celebration { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
 .confetti { position: absolute; top: -26px; width: 14px; height: 22px; border-radius: 4px; animation: fall 1.8s ease-in forwards; }
@@ -354,6 +402,13 @@ svg { display: block; overflow: visible; }
   .closet-grid { width: 100%; }
   .prize-stage { flex-wrap: wrap; align-content: center; }
   .walker { width: 15vh; }
+  .quest-card { right: 14px; bottom: max(98px, calc(env(safe-area-inset-bottom) + 84px)); width: min(250px, 58vw); padding: 9px 12px; }
+  .quest-card strong { font-size: 1rem; }
+  .quest-card small { font-size: .82rem; }
+  .story-sheet { grid-template-columns: 1fr; gap: 12px; max-height: calc(100dvh - 20px); padding: 10px; }
+  .story-art { min-height: min(36vh, 270px); max-height: 36vh; }
+  .story-copy { gap: 8px; padding: 4px 8px 10px; }
+  .story-copy > p:not(.chapter-label):not(.story-mission) { font-size: 1.05rem; }
 }
 
 /* ---------- Phones ---------- */
@@ -364,6 +419,10 @@ svg { display: block; overflow: visible; }
   .grown-ups { padding: 4px 11px; font-size: .9rem; }
   .go-button { min-height: 66px; padding-inline: 36px; font-size: 1.7rem; }
   .map-go { min-width: 170px; margin-left: -85px; }
+  .home { background-image: url('assets/oasis-title-portrait.webp'); background-position: center top; }
+  .title-art { width: min(92vw, 440px); max-height: 22vh; }
+  .home-kicker { font-size: .72rem; }
+  .home-subtitle { max-width: 90vw; font-size: 1rem; }
   .home-start { gap: 16px; }
   .player-chip { min-height: 52px; font-size: 1.1rem; }
   .map-player { justify-content: center; width: 52px; max-width: none; padding: 0; }
@@ -391,6 +450,10 @@ svg { display: block; overflow: visible; }
   .games-grid button { min-height: 116px; font-size: 1.1rem; }
   .games-grid span { font-size: 3rem; }
   .closet-grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; }
+  .quest-card { right: 8px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 80px)); width: min(215px, 55vw); }
+  .play-heading { flex-basis: 130px; padding-inline: 8px; }
+  .play-heading strong { font-size: 1rem; }
+  .play-heading span { font-size: .68rem; }
 }
 @media (max-height: 480px) {
   .home h1 [lang] { display: inline; font-size: 1em; }

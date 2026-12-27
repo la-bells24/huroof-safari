@@ -787,4 +787,46 @@ async function caravanGame(run) {
   run.progress(ROUNDS, ROUNDS);
 }
 
-const PLAY = { hatch: hatchGame, pop: popGame, trace: traceGame, feed: feedGame, memory: memoryGame, peek: peekGame, caravan: caravanGame };
+/* ---------- Kite chase: choose the letter that rides the right breeze ---------- */
+
+async function kiteGame(run) {
+  const targets = pickTargets(run, 5);
+  run.arena.classList.add('kite-game');
+  for (const [i, item] of targets.entries()) {
+    run.progress(i, targets.length);
+    const options = pickOptions(run, item, 4);
+    const field = make('<div class="kite-field"></div>');
+    run.arena.replaceChildren(field);
+    let misses = 0;
+    let caught = null;
+    options.forEach((option, n) => {
+      const choice = make(`<button class="kite-choice" type="button" data-id="${option.id}" aria-label="${option.name}" style="--kite-delay:${n * -0.32}s"><span class="kite-shape" aria-hidden="true"></span>${letterArt(option)}</button>`);
+      choice.addEventListener('click', () => {
+        if (caught || choice.disabled) return;
+        if (option === item) { caught = choice; return; }
+        misses += 1;
+        choice.disabled = true;
+        choice.classList.add('missed');
+        hostMood('oops');
+        sfx.boing();
+        say(letterClip(option), 130, letterClip(item));
+        if (misses > 1 || field.querySelectorAll(':enabled').length === 1) field.querySelector(`[data-id="${item.id}"]`).classList.add('hint');
+      });
+      field.append(choice);
+    });
+    run.ask('Catch the kite with this sound!', item, { intro: i === 0 });
+    await run.hold(new Promise((resolve) => {
+      const wait = window.setInterval(() => { if (caught) { window.clearInterval(wait); resolve(); } }, 40);
+      run.cleanups.push(() => window.clearInterval(wait));
+    }));
+    caught.classList.add('caught');
+    recordAnswer(item, misses === 0);
+    burstOn(caught);
+    sfx.whoosh();
+    await run.wait(360);
+    await run.reveal(item);
+  }
+  run.progress(targets.length, targets.length);
+}
+
+const PLAY = { hatch: hatchGame, pop: popGame, trace: traceGame, feed: feedGame, memory: memoryGame, peek: peekGame, caravan: caravanGame, kite: kiteGame };

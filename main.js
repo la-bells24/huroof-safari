@@ -2,6 +2,7 @@
 
 let run = null;
 let stopMusic = null;
+const LAND_ART = ['oasis', 'dunes', 'farm', 'beach', 'night', 'market', 'palace'];
 
 function show(id) {
   document.querySelectorAll('.screen').forEach((screen) => { screen.hidden = screen.id !== id; });
@@ -28,6 +29,8 @@ function showHome() {
   // Before the story, everyone is home. Afterwards, only the friends you have found.
   const cast = save.story ? shuffle(met).slice(0, 5) : [0, 3, 9, 15, 25].map((i) => LETTERS[i]);
   $('#home-friends').innerHTML = cast.map((item, i) => `<span style="--i:${i}">${friend(item)}</span>`).join('');
+  const next = nextStop();
+  $('.home-subtitle').textContent = next ? (save.story ? `The wind is waiting. ${28 - met.length} letter friends are still out there.` : 'Bring 28 letter friends home with Jamool.') : 'Every letter is home. The safari is complete!';
 }
 
 async function tellStory() {
@@ -37,16 +40,45 @@ async function tellStory() {
     $('#story').textContent = text;
     await Promise.all([say(spoken(text)), pause(1900)]);
   };
-  await line('This is Jamool, and these are the letter friends.');
+  await line('This is Jamool, the kindest camel in the desert.');
+  await line('His letter friends love to sing their Arabic sounds.');
   $('#home-friends').classList.add('blown');
   sfx.whoosh();
-  await line('Oh no! The wind blew the letters away!');
-  await line('Let’s go and find them!');
+  await line('Oh no! A bright wind blew the letters away!');
+  await line('They are hiding across seven magical lands.');
+  await line('Let’s follow the trail and bring every friend home!');
   $('#home-friends').classList.remove('blown');
   $('#story').textContent = '';
   start.hidden = false;
   save.story = true;
   storeSave();
+}
+
+function chapterFor(land) { return STORY_CHAPTERS[Math.max(0, Math.min(STORY_CHAPTERS.length - 1, land))]; }
+
+function readChapter(land) {
+  const chapter = chapterFor(land);
+  say(spoken(`${chapter.title}. ${chapter.body} ${chapter.mission}`));
+}
+
+function openChapter(land, force = false) {
+  if (!force && save.chapters[land]) return;
+  const chapter = chapterFor(land);
+  save.chapters[land] = true;
+  storeSave();
+  $('#chapter-label').textContent = `Chapter ${land + 1} · ${LANDS[land].name}`;
+  $('#story-title').textContent = chapter.title;
+  $('#story-body').textContent = chapter.body;
+  $('#story-mission').textContent = `Your mission · ${chapter.mission}`;
+  $('#story-start').textContent = land === 0 ? 'Start the search →' : `Enter ${LANDS[land].name} →`;
+  $('#story-sheet').showModal();
+  $('#story-start').focus({ preventScroll: true });
+  readChapter(land);
+}
+
+function openStoryChapters() {
+  const next = nextStop();
+  openChapter(next ? next.land : LANDS.length - 1, true);
 }
 
 // The story comes first for a new player, then the map.
@@ -140,7 +172,7 @@ function drawMap() {
   }).join('') + '<div class="walker" id="walker" aria-hidden="true"></div>';
   $('#walker').innerHTML = camel();
   $('#open-friends').innerHTML = friend(metLetters().at(-1) || LETTERS[1]);
-  $('#go-text').textContent = next ? 'Go' : 'Party!';
+  $('#go-text').textContent = next ? 'Next stop' : 'Party!';
 }
 
 // Where a stop sits inside the scrolling world, measured from its left edge.
@@ -174,6 +206,17 @@ function showMap(from) {
   drawMap();
   const next = nextStop() || lastStop;
   placeWalker(from || next, false);
+  const met = metLetters().length;
+  $('#quest-progress').textContent = `${met} / 28 letter friends home`;
+  if (nextStop()) {
+    const nextLand = LANDS[nextStop().land];
+    $('#quest-next').textContent = `${GAMES[nextLand.stops[nextStop().stop]].title} is next in ${nextLand.name}.`;
+  } else {
+    $('#quest-next').textContent = 'The whole alphabet is home. Time for a party!';
+  }
+  if (nextStop() && nextStop().stop === 0 && !save.chapters[nextStop().land]) {
+    window.setTimeout(() => { if (!$('#map').hidden) openChapter(nextStop().land); }, 520);
+  }
   if (from && (from.land !== next.land || from.stop !== next.stop)) {
     window.setTimeout(() => {
       if ($('#map').hidden) return;
@@ -191,7 +234,9 @@ async function startRun(game, letters, land) {
   $('.reveal')?.remove();
   show('play');
   $('#play-title').textContent = GAMES[game].title;
-  $('#play-scene').innerHTML = scenery(land);
+  $('#play-land').textContent = LANDS[land].name;
+  $('#play-game').textContent = GAMES[game].title;
+  $('#play-scene').innerHTML = `<img class="land-art" src="assets/lands/${LAND_ART[land]}.webp" alt="" />${scenery(land)}`;
   $('#play').classList.toggle('night', land === 4);
   $('#host-camel').innerHTML = camel();
   $('#bubble-text').textContent = '';
@@ -414,9 +459,12 @@ $('#go').addEventListener('click', () => {
 $('#leave').addEventListener('click', () => { sfx.tap(); showMap(); });
 $('#hear').addEventListener('click', () => { if (!soundOn) setSound(true); else run?.again(); });
 $('#open-friends').addEventListener('click', openFriends);
+$('#open-story').addEventListener('click', () => { sfx.tap(); openStoryChapters(); });
 $('#open-games').addEventListener('click', openGames);
 $('#open-closet').addEventListener('click', () => { drawCloset(); $('#closet-sheet').showModal(); });
 $('#open-grown-ups').addEventListener('click', openGrownUps);
+$('#story-read').addEventListener('click', () => { sfx.tap(); readChapter(Number($('#chapter-label').textContent.match(/Chapter (\d+)/)?.[1] || 1) - 1); });
+$('#story-start').addEventListener('click', () => { sfx.tap(); hush(); $('#story-sheet').close(); });
 $('#friends-grid').addEventListener('click', (event) => {
   const button = event.target.closest('[data-id]');
   if (!button) return;

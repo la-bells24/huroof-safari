@@ -45,7 +45,8 @@ const GAMES = {
   feed: { icon: '🍪', title: 'Feed Jamool' },
   memory: { icon: '🃏', title: 'Find the pairs' },
   peek: { icon: '🏺', title: 'Peekaboo pots' },
-  caravan: { icon: '🚂', title: 'Letter train' }
+  caravan: { icon: '🚂', title: 'Letter train' },
+  kite: { icon: '🪁', title: 'Kite chase' }
 };
 
 // Seven lands with four letters each. Every land has five short stops.
@@ -60,6 +61,17 @@ const LANDS = [
 ];
 const LETTERS_PER_LAND = 4;
 const landLetters = (land) => LETTERS.slice(land * LETTERS_PER_LAND, (land + 1) * LETTERS_PER_LAND);
+
+// The journey is also a read-aloud story. Each land adds one small chapter and one clear reason to keep searching.
+const STORY_CHAPTERS = [
+  { title: 'The wind at Green Oasis', body: 'Jamool was carrying the letters home when a warm wind lifted them from his satchel. Alif, Baa, Taa and Thaa tumbled into the oasis and hid among the palms.', mission: 'Find the first four friends and learn the sounds they make.' },
+  { title: 'A trail across Sunny Dunes', body: 'The first friends drew a trail in the sand. It led over the bright dunes, where four more letters were waiting beside a little explorer tent.', mission: 'Follow the trail and bring the next four letters back to the caravan.' },
+  { title: 'The secret at Happy Farm', body: 'A friendly rooster heard the missing letters calling from the farm. The gate was stuck, so Jamool needs your sharp eyes and kind listening to open it.', mission: 'Help the farm friends call out their letters.' },
+  { title: 'Message in a Shell Beach', body: 'A shell carried a tiny message from the sea. It said the letters were playing hide-and-seek along the shore, where waves make a new path every minute.', mission: 'Search the beach, match the clues and rescue the shore letters.' },
+  { title: 'The lanterns of Starry Night', body: 'Night fell softly over the safari. The stars could only light the way when the letters were placed in the right order, so Jamool looked up and waited for your help.', mission: 'Light the lanterns and guide the letter train through the night.' },
+  { title: 'A mix-up at Busy Market', body: 'At the market, every stall had a different sound. The letters had been mixed into baskets of treats, and only a careful listener could tell each friend where it belonged.', mission: 'Sort the market sounds and make room in Jamool’s satchel.' },
+  { title: 'Home at Rainbow Palace', body: 'At last, a rainbow appeared above the palace. The lost letters gathered for a grand hello, but the final gate would open only when every friend was remembered.', mission: 'Welcome the last friends and celebrate the complete alphabet.' }
+];
 
 // Dress-up prizes. Which prize each stop gives is fixed: no luck, no shop, nothing to buy.
 const PRIZES = {
@@ -110,7 +122,7 @@ const saveKey = (id) => (id === 1 ? 'huroof-adventure' : `huroof-adventure-${id}
 const unsaved = new Map(); // Keeps players apart in a private window, where nothing can be stored.
 
 function blankSave() {
-  return { done: {}, wear: {}, skill: {}, allOpen: false, story: false };
+  return { done: {}, wear: {}, skill: {}, allOpen: false, story: false, chapters: {} };
 }
 
 function loadSave(id = players.current) {
@@ -125,6 +137,9 @@ function loadSave(id = players.current) {
     });
     save.allOpen = raw.allOpen === true;
     save.story = raw.story === true;
+    if (raw.chapters && typeof raw.chapters === 'object') {
+      Object.keys(raw.chapters).forEach((land) => { if (STORY_CHAPTERS[land] && raw.chapters[land] === true) save.chapters[land] = true; });
+    }
   } catch { /* First visit, or a private window. */ }
   return save;
 }
